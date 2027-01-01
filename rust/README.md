@@ -1,14 +1,22 @@
-# Kate Rust for Android
+# Kate Rust · Android test build
 
-Experimental native player based on [Kate Music](https://github.com/huyho255/Kate-Music), a fork of [Mochy Music by realidkroo](https://github.com/realidkroo/mochy-music). See the root LICENSE and NOTICE.md. The app uses Kate’s existing icon and Inter typeface.
+Standalone Rust player based on [Kate Music](https://github.com/huyho255/Kate-Music), a fork of [Mochy Music by realidkroo](https://github.com/realidkroo/mochy-music). See the root LICENSE and NOTICE.md. The app uses Kate’s existing icon and Inter typeface.
 
-The APK starts in Rust via Android NativeActivity. Rust draws the UI, reads touch events, manages the queue and calls Android MediaStore and MediaPlayer through JNI. It includes no Kotlin or Java application code. Its independent package name allows testing beside Kate without accessing Kate's private data.
+The APK starts in Rust via Android NativeActivity. Rust draws the UI, handles touch, manages playlists and playback, fetches search results and lyrics, and calls Android MediaStore, MediaPlayer and Equalizer through JNI. The APK includes no Kotlin or Java application code. Its separate package (`com.huyho255.kate.rust`) can be installed beside Kate. The existing Gradle app is unchanged.
 
-Grant music access, tap Scan, then select a local track. Tap the progress bar to seek. Prev and Next move through the queue. Shuffle randomizes the next song and Repeat loops the current one. The player can also receive an audio content URI from a file manager.
+## Try the five tabs
 
-This is a partial port. Online providers, account sync, playlists, lyrics, downloads, effects, USB output, Android Auto, background service, audio focus handling and accessibility support are missing. The original app remains in its existing directories. The native app has not been tested on a device.
+- **Local** — Allow music access, then tap Scan. The player can also receive an audio content URI from a file manager.
+- **Online** — Tap Search, type a song or artist, then tap Search again. The built-in keyboard supports Latin letters without accents, digits and spaces. Tap a result to stream it. Audius provides the catalog and playback URLs. Gated tracks are skipped. Availability depends on the service.
+- **Lists** — Tap + New and enter a name. Tap the playlist name to cycle between playlists. Use + or − beside a track in Local or Online to edit the selected playlist. Tap Delete twice to remove a custom list. Favorites is permanent. Lists live in private app storage and are removed on uninstall. Playback uses a snapshot of the list from when you selected the track.
+- **Lyrics** — Choose a track and tap Find lyrics. The app sends its title and artist to LRCLIB only on request. Tap a timed line to seek. Back and More let you browse, and Sync resumes tracking. Results can differ from the recording. Plain lyrics lack timing.
+- **EQ** — Start a song, then tap anywhere on a band to change its gain. The effect uses the current Android audio session. Supported bands and gain limits vary by device. Reset flattens the curve. Settings last for the current app session.
 
-## Build a test APK on Linux x86_64
+Tap the progress bar to seek. Prev and Next move through the queue. Shuffle randomizes the next song and Repeat loops the current one.
+
+This is a test build with a debug certificate. It has not been verified on a physical phone. It does not port all Kate providers, account sync, downloads, USB output, Android Auto, background service, audio focus handling or accessibility. It does not import the original app's data.
+
+## Build on Linux x86_64
 
 Install Rust stable, JDK 21, zip, Android SDK platform 35, build tools 35.0.0 and NDK r27. Set ANDROID_HOME and ANDROID_NDK_HOME. From this directory run
 
@@ -20,4 +28,10 @@ cargo test --locked
 
 The optimized APK at `target/apk/Kate-Rust.apk` uses a local debug certificate. Keep it out of production. To compare the duration formatter with Kotlin, install kotlinc and Rust Anything and run `./compare-time.sh`. This comparison covers only the formatter.
 
-Before publishing, test cold start, permission denial and recovery, empty and large libraries, shared audio, playback controls, screen rotation, lifecycle changes and audio interruptions on Android devices.
+The optional service test parses live response samples. Results depend on the providers.
+
+```sh
+curl -fsSL 'https://api.audius.co/v1/tracks/search?query=lofi&limit=48&app_name=KateMusic' -o target/catalog.json
+curl -fsSL 'https://lrclib.net/api/search?q=Imagine%20John%20Lennon' -o target/lyrics.json
+AUDIUS_SAMPLE=target/catalog.json LYRICS_SAMPLE=target/lyrics.json cargo test --locked service_samples -- --ignored --nocapture
+```

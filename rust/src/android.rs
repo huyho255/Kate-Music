@@ -1,5 +1,8 @@
 // NativeActivity owns the activity reference. All player state lives on android_main.
-use super::{ui, Queue};
+use super::{
+    features::{Browser, Page::*, PAGES},
+    ui, Queue,
+};
 use android_activity::{
     input::{Axis, InputEvent, MotionAction},
     AndroidApp, InputStatus, MainEvent, PollEvent,
@@ -95,6 +98,8 @@ fn library(
 #[derive(Default)]
 pub struct Player {
     pub queue: Queue,
+    pub browser: Browser,
+    pub eq: super::eq::Eq,
     pub status: String,
     pub progress: i32,
     pub duration: i32,
@@ -105,6 +110,7 @@ pub struct Player {
 }
 impl Player {
     fn release(&mut self, e: &mut JNIEnv) {
+        self.eq.close(e);
         if let Some(p) = self.media.take() {
             let _ = e.call_method(p, "release", "()V", &[]);
         }
@@ -115,8 +121,14 @@ impl Player {
     }
     fn play(&mut self, e: &mut JNIEnv, a: &JObject, i: usize) -> Result<()> {
         self.release(e);
+        if self.browser.page == Lyrics {
+            self.browser.switch(Lyrics);
+        }
+        self.browser.lines.clear();
         self.queue.selected = Some(i);
-        self.queue.offset = i / ui::ROWS * ui::ROWS;
+        if self.browser.items().get(i) == self.queue.tracks.get(i) {
+            self.browser.offset = i / ui::ROWS * ui::ROWS;
+        }
         let path = e.new_string(&self.queue.tracks[i].1)?;
         let uri = e
             .call_static_method(
@@ -174,6 +186,10 @@ impl Player {
                 }
             }
             let p = self.media.as_ref().unwrap();
+            if self.eq.attach(e, p).is_err() {
+                e.exception_clear()?;
+                self.eq.close(e)
+            }
             self.duration = e.call_method(p, "getDuration", "()I", &[])?.i()?;
             e.call_method(p, "start", "()V", &[])?;
             self.pending = None;
@@ -183,7 +199,10 @@ impl Player {
         let Some(p) = &self.media else { return Ok(()) };
         if self.playing {
             self.progress = e.call_method(p, "getCurrentPosition", "()I", &[])?.i()?;
-            if !e.call_method(p, "isPlaying", "()Z", &[])?.z()? {
+            if self.duration > 0
+                && self.progress >= self.duration - 500
+                && !e.call_method(p, "isPlaying", "()Z", &[])?.z()?
+            {
                 let next = if self.queue.repeat {
                     self.queue.selected
                 } else {
@@ -197,20 +216,116 @@ impl Player {
         Ok(())
     }
     fn tap(&mut self, e: &mut JNIEnv, a: &JObject, x: f32, y: f32) -> Result<()> {
-        if y < 0.15 {
-            if x > 0.66 || self.queue.tracks.is_empty() {
-                self.scan(e, a, true)?
+        if y < 0.63 {
+            let b = &mut self.browser;
+            if y < 0.13 {
+                b.switch(PAGES[((x * 5.) as usize).min(4)]);
+                return Ok(());
             }
-        } else if y < 0.55 {
-            let i = self.queue.offset + ((y - 0.15) * ui::ROWS as f32 / 0.4) as usize;
-            if i < self.queue.tracks.len() {
-                self.play(e, a, i)?
+            if b.edit.is_some() {
+                b.key(x, y);
+                return Ok(());
             }
-        } else if y < 0.63 {
-            if x < 0.5 {
-                self.queue.offset = self.queue.offset.saturating_sub(ui::ROWS)
-            } else if self.queue.offset + ui::ROWS < self.queue.tracks.len() {
-                self.queue.offset += ui::ROWS
+            let row = ((y - 0.22) / 0.33 * ui::ROWS as f32) as usize;
+            let i = b.offset + row;
+            if y < 0.22 {
+                b.message.clear();
+                match b.page {
+                    Local => self.scan(e, a, true)?,
+                    Online => b.edit = Some(String::new()),
+                    Lyrics => {
+                        if let Some(idx) = self.queue.selected {
+                            let name = self.queue.tracks[idx]
+                                .0
+                                .replace("  ·  ", " ")
+                                .replace("<unknown>", "");
+                            b.request(&name)
+                        } else {
+                            b.message = "Select a track first".into()
+                        }
+                    }
+                    Lists => {
+                        if x < 0.5 {
+                            b.list = (b.list + 1) % b.lists.len();
+                            b.offset = 0;
+                            b.delete = false
+                        } else if x < 0.75 {
+                            b.edit = Some(String::new());
+                            b.delete = false
+                        } else if b.list == 0 {
+                            b.message = "Favorites is permanent".into()
+                        } else if b.delete {
+                            b.lists.remove(b.list);
+                            b.list = 0;
+                            b.offset = 0;
+                            b.delete = false;
+                            b.save()
+                        } else {
+                            b.delete = true
+                        }
+                    }
+                    Eq => {
+                        if x > 0.65 {
+                            for v in &mut self.eq.bands {
+                                v.1 = 0
+                            }
+                        } else {
+                            self.eq.enabled ^= true
+                        }
+                        if self.eq.apply(e).is_err() {
+                            e.exception_clear()?;
+                            self.eq.close(e)
+                        }
+                    }
+                }
+            } else if y >= 0.55 {
+                let len = match b.page {
+                    Lyrics => b.lines.len(),
+                    Eq => self.eq.bands.len(),
+                    _ => b.items().len(),
+                };
+                if b.page == Lyrics {
+                    if (0.33..0.67).contains(&x) {
+                        b.follow = true;
+                        return Ok(());
+                    }
+                    b.offset = b.start(self.progress);
+                    b.follow = false;
+                }
+                if x < 0.5 {
+                    b.offset = b.offset.saturating_sub(ui::ROWS)
+                } else if b.offset + ui::ROWS < len {
+                    b.offset += ui::ROWS
+                }
+            } else if b.page == Eq {
+                if let Some(band) = self.eq.bands.get_mut(i) {
+                    band.1 = super::features::gain_at(x, self.eq.range);
+                    self.eq.enabled = true;
+                    if self.eq.apply(e).is_err() {
+                        e.exception_clear()?;
+                        self.eq.close(e)
+                    }
+                }
+            } else if b.page == Lyrics {
+                if let (Some(p), Some((t, _))) =
+                    (&self.media, b.lines.get(b.start(self.progress) + row))
+                {
+                    if *t >= 0 {
+                        e.call_method(p, "seekTo", "(I)V", &[(*t).into()])?;
+                        self.progress = *t;
+                        b.follow = true
+                    }
+                }
+            } else if let Some(track) = b.items().get(i).cloned() {
+                if x >= 0.84 {
+                    b.toggle(track);
+                    if b.offset >= b.items().len() {
+                        b.offset = b.offset.saturating_sub(ui::ROWS)
+                    }
+                } else {
+                    self.queue.tracks = b.items().to_vec();
+                    self.play(e, a, i)?
+                }
             }
         } else if (0.70..0.81).contains(&y) && self.pending.is_none() {
             if let Some(p) = &self.media {
@@ -221,6 +336,7 @@ impl Player {
             match (x * 5.) as i32 {
                 0 => self.queue.shuffle ^= true,
                 4 => self.queue.repeat ^= true,
+                2 if self.pending.is_some() => {}
                 2 if self.media.is_some() => {
                     if self.pending.is_none() {
                         e.call_method(
@@ -250,19 +366,21 @@ impl Player {
     }
     fn scan(&mut self, e: &mut JNIEnv, a: &JObject, ask: bool) -> Result<()> {
         if let Some(tracks) = library(e, a, ask)? {
-            self.release(e);
-            self.queue = Queue {
-                tracks,
-                ..Default::default()
-            };
-            self.status = if self.queue.tracks.is_empty() {
-                "No audio found"
-            } else {
-                "Choose a song"
+            self.browser.message.clear();
+            self.browser.local = tracks;
+            self.browser.offset = 0;
+            if self.media.is_none() && self.pending.is_none() {
+                self.queue.tracks = self.browser.local.clone();
+                self.queue.selected = None;
+                self.status = if self.browser.local.is_empty() {
+                    "No audio found"
+                } else {
+                    "Choose a song"
+                }
+                .into();
             }
-            .into()
         } else {
-            self.status = "Tap Scan to allow music access".into()
+            self.browser.message = "Allow music access".into()
         }
         Ok(())
     }
@@ -281,6 +399,7 @@ fn android_main(app: AndroidApp) {
     let mut env = vm.attach_current_thread().unwrap();
     let act = unsafe { JObject::from_raw(app.activity_as_ptr().cast()) };
     let mut player = Player::default();
+    player.browser = Browser::open(app.internal_data_path());
     let mut first = true;
     let mut visible = false;
     let mut done = false;
@@ -292,7 +411,7 @@ fn android_main(app: AndroidApp) {
     while !done {
         let mut tap = None;
         let mut refresh = false;
-        let mut draw = false;
+        let mut draw = player.browser.poll() || player.pending.is_some();
         app.poll_events(Some(Duration::from_millis(350)), |event| match event {
             PollEvent::Main(m) => {
                 draw = true;
@@ -358,9 +477,7 @@ fn android_main(app: AndroidApp) {
             player.status = "Audio unavailable · tap Scan".into();
             draw = true;
         }
-        if visible
-            && (draw || !player.status.is_empty() || player.playing || player.pending.is_some())
-        {
+        if visible && (draw || player.playing) {
             if let Some(w) = app.native_window() {
                 ui::draw(&w, &font, &player)
             }

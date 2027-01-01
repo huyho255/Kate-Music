@@ -13,7 +13,7 @@ for spec in arm64-v8a:aarch64-linux-android armeabi-v7a:armv7-linux-androideabi 
     triple=${spec#*:}
     clang=${triple/armv7-/armv7a-}
     var=${triple^^}
-    env "CARGO_TARGET_${var//-/_}_LINKER=$ndk/${clang}24-clang" RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo build --locked --release --target "$triple"
+    env CC="$ndk/${clang}24-clang" AR="$ndk/llvm-ar" "CARGO_TARGET_${var//-/_}_LINKER=$ndk/${clang}24-clang" RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384" cargo build --locked --release --target "$triple"
     mkdir -p "$out/lib/$abi"
     "$ndk/llvm-strip" -o "$out/lib/$abi/libkate.so" "target/$triple/release/libkate.so"
     "$ndk/llvm-readelf" -Ws "$out/lib/$abi/libkate.so" | grep -q ANativeActivity_onCreate

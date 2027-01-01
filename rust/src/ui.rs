@@ -84,40 +84,227 @@ pub fn draw(window: &NativeWindow, font: &Font, p: &Player) {
         font,
     };
     c.rect(0., 0., 1., 1., BG);
-    c.text(0.055, 0.096, 0.082, INK, "Kate");
-    c.text(
-        0.06,
-        0.132,
-        0.033,
-        MUTE,
-        &format!("ON DEVICE   /   {} TRACKS", p.queue.tracks.len()),
-    );
-    c.rect(0.72, 0.055, 0.22, 0.062, LIME);
-    c.text(0.775, 0.094, 0.043, BG, "Scan");
+    use super::features::{Page::*, KEYS, PAGES};
+    let b = &p.browser;
     let q = &p.queue;
-    for (row, (name, _)) in q.tracks.iter().skip(q.offset).take(ROWS).enumerate() {
-        let y = 0.15 + row as f32 * 0.4 / ROWS as f32;
-        let i = row + q.offset;
-        let active = q.selected == Some(i);
-        if active {
-            c.rect(0.03, y, 0.94, 0.064, PANEL)
+    for (i, label) in ["Local", "Online", "Lists", "Lyrics", "EQ"]
+        .iter()
+        .enumerate()
+    {
+        let x = i as f32 * 0.2;
+        let selected = PAGES[i] == b.page;
+        if selected {
+            c.rect(x + 0.01, 0.119, 0.18, 0.004, LIME)
         }
-        c.text(0.055, y + 0.04, 0.032, MUTE, &format!("{:02}", i + 1));
-        c.text(0.16, y + 0.04, 0.041, if active { LIME } else { INK }, name);
+        c.text(
+            x + 0.10 - label.len() as f32 * 0.010,
+            0.098,
+            0.039,
+            if selected { LIME } else { INK },
+            label,
+        );
     }
-    c.text(0.06, 0.598, 0.037, MUTE, "<  Back");
-    c.text(
-        0.45,
-        0.598,
-        0.036,
-        INK,
-        &format!(
-            "{}/{}",
-            1 + q.offset / ROWS,
-            q.tracks.len().div_ceil(ROWS).max(1)
-        ),
-    );
-    c.text(0.79, 0.598, 0.037, MUTE, "More  >");
+    c.rect(0.025, 0.143, 0.95, 0.068, PANEL);
+    if let Some(s) = &b.edit {
+        c.text(
+            0.05,
+            0.186,
+            0.042,
+            LIME,
+            &format!(
+                "{} |",
+                s.chars()
+                    .rev()
+                    .take(32)
+                    .collect::<String>()
+                    .chars()
+                    .rev()
+                    .collect::<String>()
+            ),
+        );
+        for (i, row) in KEYS.iter().enumerate() {
+            for (j, key) in row.chars().enumerate() {
+                c.text(
+                    0.035 + j as f32 * 0.1,
+                    0.273 + i as f32 * 0.0825,
+                    0.05,
+                    INK,
+                    &key.to_string(),
+                );
+            }
+        }
+        c.text(0.055, 0.60, 0.04, MUTE, "Cancel");
+        c.text(0.44, 0.60, 0.04, INK, "Space");
+        c.text(
+            0.78,
+            0.60,
+            0.04,
+            LIME,
+            if b.page == Lists { "Create" } else { "Search" },
+        );
+    } else {
+        let mut len = b.items().len();
+        let mut start = b.offset;
+        let (name, saved) = &b.lists[b.list];
+        match b.page {
+            Local | Online | Lists => {
+                match b.page {
+                    Lists => {
+                        c.text(
+                            0.045,
+                            0.186,
+                            0.038,
+                            LIME,
+                            &format!("> {}", name.chars().take(16).collect::<String>()),
+                        );
+                        c.text(0.55, 0.186, 0.038, INK, "+ New");
+                        c.text(
+                            0.79,
+                            0.186,
+                            0.034,
+                            MUTE,
+                            if b.delete { "Sure?" } else { "Delete" },
+                        );
+                    }
+                    Online => c.text(0.055, 0.186, 0.042, LIME, "Search music on Audius"),
+                    _ => c.text(0.055, 0.186, 0.042, LIME, "Scan device"),
+                }
+                if len == 0 {
+                    c.text(
+                        0.055,
+                        0.34,
+                        0.038,
+                        MUTE,
+                        match b.page {
+                            Lists => "Tap + on a song to add it here",
+                            Online => "Tap Search to find a song",
+                            _ => "Tap Scan to load your music",
+                        },
+                    );
+                }
+                for (row, (title, path)) in b.items().iter().skip(start).take(ROWS).enumerate() {
+                    let y = 0.22 + row as f32 * 0.33 / ROWS as f32;
+                    let active = q.selected.is_some_and(|i| q.tracks[i].1 == *path);
+                    c.text(
+                        0.05,
+                        y + 0.036,
+                        0.038,
+                        if active { LIME } else { INK },
+                        &title.chars().take(34).collect::<String>(),
+                    );
+                    c.rect(0.84, y, 0.16, 0.33 / ROWS as f32, BG);
+                    let included = saved.iter().any(|v| v.1 == *path);
+                    c.text(
+                        0.90,
+                        y + 0.04,
+                        0.055,
+                        LIME,
+                        if included { "−" } else { "+" },
+                    );
+                }
+            }
+            Lyrics => {
+                c.text(0.05, 0.186, 0.04, LIME, "Find lyrics on LRCLIB");
+                start = b.start(p.progress);
+                len = b.lines.len();
+                for (i, (_, line)) in b.lines.iter().skip(start).take(ROWS).enumerate() {
+                    let y = 0.22 + i as f32 * 0.33 / ROWS as f32;
+                    let color = if b.active(p.progress) == Some(start + i) {
+                        LIME
+                    } else {
+                        INK
+                    };
+                    if line.chars().count() > 41 {
+                        c.text(
+                            0.045,
+                            y + 0.023,
+                            0.031,
+                            color,
+                            &line.chars().take(48).collect::<String>(),
+                        );
+                        c.text(
+                            0.045,
+                            y + 0.046,
+                            0.031,
+                            color,
+                            &line.chars().skip(48).collect::<String>(),
+                        );
+                    } else {
+                        c.text(0.045, y + 0.036, 0.038, color, line)
+                    }
+                }
+            }
+            Eq => {
+                c.text(
+                    0.05,
+                    0.186,
+                    0.04,
+                    LIME,
+                    if p.eq.enabled {
+                        "Equalizer   ON"
+                    } else {
+                        "Equalizer   OFF"
+                    },
+                );
+                c.text(0.78, 0.186, 0.04, INK, "Reset");
+                len = p.eq.bands.len();
+                if !p.eq.ready() {
+                    c.text(
+                        0.05,
+                        0.34,
+                        0.038,
+                        MUTE,
+                        if p.playing {
+                            "EQ unavailable on this device"
+                        } else {
+                            "Start playback to connect EQ"
+                        },
+                    )
+                } else {
+                    let [lo, hi] = p.eq.range;
+                    for (i, (hz, gain)) in p.eq.bands.iter().skip(start).take(ROWS).enumerate() {
+                        let y = 0.22 + (i as f32 + 0.5) * 0.33 / ROWS as f32;
+                        c.text(0.04, y + 0.009, 0.032, INK, &format!("{hz} Hz"));
+                        let fraction = (*gain as f32 - lo as f32) / (hi as f32 - lo as f32).max(1.);
+                        c.rect(0.26, y, 0.5, 0.004, MUTE);
+                        c.rect(0.25 + 0.5 * fraction, y - 0.009, 0.02, 0.022, LIME);
+                        c.text(
+                            0.8,
+                            y + 0.009,
+                            0.032,
+                            INK,
+                            &format!("{:+.1} dB", *gain as f32 / 100.),
+                        );
+                    }
+                }
+            }
+        }
+        c.text(0.04, 0.60, 0.038, MUTE, "< Back");
+        c.text(0.82, 0.60, 0.038, MUTE, "More >");
+        let info = if !b.message.is_empty() {
+            b.message.clone()
+        } else if b.page == Lyrics {
+            "Sync".into()
+        } else {
+            format!(
+                "{}/{}   {}",
+                1 + start / ROWS,
+                len.div_ceil(ROWS).max(1),
+                if matches!(b.page, Local | Online) {
+                    name
+                } else {
+                    ""
+                }
+            )
+        };
+        c.text(
+            0.235,
+            0.60,
+            0.031,
+            INK,
+            &info.chars().take(31).collect::<String>(),
+        );
+    }
     c.rect(0., 0.63, 1., 0.37, PANEL);
     c.text(
         0.06,

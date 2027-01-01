@@ -1,5 +1,8 @@
 #[cfg(target_os = "android")]
 mod android;
+#[cfg(target_os = "android")]
+mod eq;
+mod features;
 mod time;
 #[cfg(target_os = "android")]
 mod ui;
@@ -8,7 +11,6 @@ mod ui;
 struct Queue {
     tracks: Vec<(String, String)>,
     selected: Option<usize>,
-    offset: usize,
     repeat: bool,
     shuffle: bool,
 }

@@ -20,18 +20,12 @@ public:
 
     void clear();
 
+    ~Tail();
+    Tail(const Tail&) = delete;
+    Tail& operator=(const Tail&) = delete;
+
 private:
-    static constexpr int Lines = 8;
-    float fs_;
-    Ring lines_[Lines];
-    Ring pre_;
-    float length_[Lines] = {}, lengthTarget_[Lines] = {};
-    float feedback_[Lines] = {}, feedbackTarget_[Lines] = {};
-    float damp_[Lines] = {};
-    float dampCoef_ = 0.5f, dampTarget_ = 0.5f;
-    float preDelay_ = 0.f, preTarget_ = 0.f;
-    float norm_ = 0.f, normTarget_ = 0.f;
-    bool primed_ = false;
+    void* state_;
 };
 
 }

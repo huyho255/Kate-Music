@@ -1,4 +1,4 @@
-// the small pieces every part of the 3d room shares: an fft, a biquad, a one-pole and a ring of past samples
+// the small pieces every part of the 3d room shares: a biquad, a one-pole and a ring of past samples
 #pragma once
 
 #include <algorithm>
@@ -9,55 +9,6 @@ namespace stage {
 
 constexpr float Pi = 3.14159265358979f;
 constexpr float SpeedOfSound = 343.f;
-
-// an in-place radix-2 fft for one power-of-two size, twiddles and bit order worked out once
-class Fft {
-public:
-    explicit Fft(int n) : n_(n), order_(n), cos_(n / 2), sin_(n / 2) {
-        int bits = 0;
-        while ((1 << bits) < n) bits++;
-        for (int i = 0; i < n; i++) {
-            int r = 0;
-            for (int b = 0; b < bits; b++) if (i & (1 << b)) r |= 1 << (bits - 1 - b);
-            order_[i] = r;
-        }
-        for (int k = 0; k < n / 2; k++) {
-            cos_[k] = std::cos(2 * Pi * k / n);
-            sin_[k] = std::sin(2 * Pi * k / n);
-        }
-    }
-
-    // the inverse is left unscaled, callers fold the 1/n into their own gain
-    void run(float* re, float* im, bool inverse) const {
-        for (int i = 0; i < n_; i++) {
-            int j = order_[i];
-            if (j > i) {
-                std::swap(re[i], re[j]);
-                std::swap(im[i], im[j]);
-            }
-        }
-        for (int len = 2; len <= n_; len <<= 1) {
-            int half = len / 2, step = n_ / len;
-            for (int start = 0; start < n_; start += len) {
-                for (int k = 0; k < half; k++) {
-                    float wr = cos_[k * step], wi = inverse ? sin_[k * step] : -sin_[k * step];
-                    int a = start + k, b = a + half;
-                    float tr = re[b] * wr - im[b] * wi;
-                    float ti = re[b] * wi + im[b] * wr;
-                    re[b] = re[a] - tr;
-                    im[b] = im[a] - ti;
-                    re[a] += tr;
-                    im[a] += ti;
-                }
-            }
-        }
-    }
-
-private:
-    int n_;
-    std::vector<int> order_;
-    std::vector<float> cos_, sin_;
-};
 
 // transposed direct form ii, enough for the crossover's butterworth halves
 struct Biquad {

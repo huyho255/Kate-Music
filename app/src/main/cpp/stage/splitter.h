@@ -19,21 +19,13 @@ public:
 
     void clear();
 
-private:
-    void frame();
+    ~Splitter();
+    Splitter(const Splitter&) = delete;
+    Splitter& operator=(const Splitter&) = delete;
 
-    int n_, hop_, pos_ = 0;
-    Fft fft_;
-    std::vector<float> window_, voice_;
-    std::vector<float> inL_, inR_;
-    std::vector<float> acc_[BandCount], ready_[BandCount];
-    // per bin: smoothed powers and cross term, then the smoothed masks
-    std::vector<float> pLL_, pRR_, pLRre_, pLRim_, gCenter_, gAmbL_, gAmbR_;
-    std::vector<float> re_, im_, outRe_[3], outIm_[3];
-    float alpha_, beta_;
-    Biquad highL_[2], highR_[2], low_[2];
-    std::vector<float> subDelay_;
-    int subPos_ = 0;
+private:
+    int n_ = 0;
+    void* state_;
 };
 
 }

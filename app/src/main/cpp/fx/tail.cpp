@@ -10,34 +10,7 @@
 
 namespace fx {
 
-namespace {
-
-// rt60 from schroeder's backward energy sum: the time from -5 to -25 db, times three
-float decayTime(const std::vector<float>& ir, double rate) {
-    std::vector<double> energy(ir.size());
-    double sum = 0.0;
-    for (size_t i = ir.size(); i-- > 0;) {
-        sum += static_cast<double>(ir[i]) * ir[i];
-        energy[i] = sum;
-    }
-    if (sum <= 1e-20) return -1.0f;
-    double t5 = -1.0, t25 = -1.0, t15 = -1.0;
-    for (size_t i = 0; i < energy.size(); i++) {
-        const double db = 10.0 * std::log10(energy[i] / sum + 1e-30);
-        if (t5 < 0 && db <= -5.0) t5 = i / rate;
-        if (t15 < 0 && db <= -15.0) t15 = i / rate;
-        if (t25 < 0 && db <= -25.0) {
-            t25 = i / rate;
-            break;
-        }
-    }
-    if (t5 >= 0 && t25 > t5) return static_cast<float>((t25 - t5) * 3.0);
-    // a tail longer than what was rendered: guess from the first 10 db
-    if (t5 >= 0 && t15 > t5) return static_cast<float>((t15 - t5) * 6.0);
-    return -1.0f;
-}
-
-}  // namespace
+extern "C" void kate_response(const float* const*, size_t, int, size_t, float*);
 
 std::vector<float> renderTail(const std::string& type, const std::string& source, const std::vector<std::string>& vars,
                               const std::vector<float>& values, int rate, float seconds, int points) {
@@ -88,22 +61,8 @@ std::vector<float> renderTail(const std::string& type, const std::string& source
         bands[3][i] = high.process(x);
     }
 
-    // the level in each slice of time, in db under the loudest slice of the whole response
-    const int window = std::max(1, total / points);
-    double loudest = 1e-30;
-    std::vector<double> energy(static_cast<size_t>(points) * 4, 0.0);
-    for (int b = 0; b < 4; b++) {
-        for (int p = 0; p < points; p++) {
-            double e = 0.0;
-            const int from = p * window, to = std::min(total, from + window);
-            for (int i = from; i < to; i++) e += static_cast<double>(bands[b][i]) * bands[b][i];
-            e /= std::max(1, to - from);
-            energy[static_cast<size_t>(p) * 4 + b] = e;
-            if (b == 0) loudest = std::max(loudest, e);
-        }
-    }
-    for (size_t i = 0; i < energy.size(); i++) out[i] = std::max(-120.0f, static_cast<float>(10.0 * std::log10(energy[i] / loudest + 1e-30)));
-    for (int b = 0; b < 4; b++) out[static_cast<size_t>(points) * 4 + b] = decayTime(bands[b], rate);
+    const float* data[] = {bands[0].data(), bands[1].data(), bands[2].data(), bands[3].data()};
+    kate_response(data, total, rate, points, out.data());
     return out;
 }
 

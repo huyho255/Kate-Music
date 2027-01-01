@@ -64,3 +64,25 @@ target_include_directories(mochyfx PRIVATE fx ../../../../modules/api/native)
 target_compile_options(mochyfx PRIVATE -O3 -ffp-contract=fast -Wall -fvisibility=hidden)
 target_link_libraries(mochyfx jamesdsp_eel2 log dl)
 target_link_options(mochyfx PRIVATE "-Wl,-z,max-page-size=16384")
+
+# Compile one dependency-free Rust archive per Android ABI. The existing JNI
+# libraries retain their names and own the lifetime of the DSP state.
+set(rust_arm64-v8a aarch64-linux-android)
+set(rust_armeabi-v7a armv7-linux-androideabi)
+set(rust_x86 i686-linux-android)
+set(rust_x86_64 x86_64-linux-android)
+set(rust_target "${rust_${ANDROID_ABI}}")
+find_program(RUSTC rustc HINTS "$ENV{HOME}/.cargo/bin" NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+set(audio_archive "${CMAKE_CURRENT_BINARY_DIR}/libkate_audio.a")
+add_custom_command(OUTPUT "${audio_archive}"
+    COMMAND "${RUSTC}" --edition=2021 --crate-name kate_audio --crate-type staticlib
+            --target "${rust_target}" -C opt-level=3 -C panic=abort -C relocation-model=pic
+            "${CMAKE_CURRENT_SOURCE_DIR}/rust/lib.rs" -o "${audio_archive}"
+    DEPENDS rust/lib.rs rust/split.rs rust/tail.rs
+    VERBATIM)
+add_custom_target(kate_audio DEPENDS "${audio_archive}")
+foreach(component mochystage mochyfx mochyflac)
+    add_dependencies(${component} kate_audio)
+    target_link_libraries(${component} "${audio_archive}" log dl m)
+    target_link_options(${component} PRIVATE "-Wl,--exclude-libs,libkate_audio.a")
+endforeach()

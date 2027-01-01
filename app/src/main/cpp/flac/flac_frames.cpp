@@ -45,6 +45,8 @@ FLAC__StreamDecoderReadStatus onRead(const FLAC__StreamDecoder *, FLAC__byte buf
     return FLAC__STREAM_DECODER_READ_STATUS_CONTINUE;
 }
 
+extern "C" bool kate_pcm(const int32_t* const*, size_t, size_t, unsigned, uint8_t*, size_t);
+
 FLAC__StreamDecoderWriteStatus onWrite(const FLAC__StreamDecoder *, const FLAC__Frame *frame, const FLAC__int32 *const buffer[], void *client) {
     auto *d = static_cast<Decoder *>(client);
     const FLAC__FrameHeader &header = frame->header;
@@ -54,7 +56,6 @@ FLAC__StreamDecoderWriteStatus onWrite(const FLAC__StreamDecoder *, const FLAC__
         return FLAC__STREAM_DECODER_WRITE_STATUS_ABORT;
     }
     const unsigned bytes = containerBytes(header.bits_per_sample);
-    const unsigned shift = bytes * 8 - header.bits_per_sample;
     const size_t need = static_cast<size_t>(header.blocksize) * header.channels * bytes;
     if (need > d->capacity) {
         d->broken = true;
@@ -63,16 +64,9 @@ FLAC__StreamDecoderWriteStatus onWrite(const FLAC__StreamDecoder *, const FLAC__
     // libflac fills frames that went missing with silence before the real one; when that's more than fits, the newest frame wins
     if (d->written + need > d->capacity) d->written = 0;
     uint8_t *out = d->output + d->written;
-    for (unsigned i = 0; i < header.blocksize; i++) {
-        for (unsigned c = 0; c < header.channels; c++) {
-            // moved up as an unsigned number so the low bits a shallower file doesn't have stay zero and nothing is scaled
-            const uint32_t value = static_cast<uint32_t>(buffer[c][i]) << shift;
-            out[0] = static_cast<uint8_t>(value);
-            out[1] = static_cast<uint8_t>(value >> 8);
-            if (bytes > 2) out[2] = static_cast<uint8_t>(value >> 16);
-            if (bytes > 3) out[3] = static_cast<uint8_t>(value >> 24);
-            out += bytes;
-        }
+    if (!kate_pcm(buffer, header.blocksize, header.channels, header.bits_per_sample, out, d->capacity - d->written)) {
+        d->broken = true;
+        return FLAC__STREAM_DECODER_WRITE_STATUS_ABORT;
     }
     d->written += need;
     d->wrote = true;

@@ -9,6 +9,7 @@ Sign in to GitHub and open the latest successful [Android build](https://github.
 ## Build
 
 Use JDK 21, Android SDK 37.0, NDK 27.0.12077973, and CMake 3.22.1.
+Install stable Rust with rustup for the audio libraries. Run `rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android` before building. The original Compose app uses `app/src/main/cpp/rust`. The separate `rust/` preview is not part of this APK.
 
 ```sh
 ./gradlew :app:assembleArm64FossDebug --no-configuration-cache

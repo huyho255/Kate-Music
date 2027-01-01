@@ -4,7 +4,7 @@ mod android;
 mod eq;
 mod features;
 mod time;
-#[cfg(target_os = "android")]
+#[cfg(any(test, target_os = "android"))]
 mod ui;
 
 #[derive(Default)]
@@ -47,4 +47,34 @@ fn queue() {
 fn duration() {
     assert_eq!(time::time(90061000), "1:01:01:01");
     assert_eq!(time::time(-1), "");
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+mod android {
+    use super::{features::Browser, Queue};
+    #[derive(Default)]
+    pub struct Eq {
+        pub bands: Vec<(i32, i16)>,
+        pub enabled: bool,
+        pub range: [i16; 2],
+    }
+    impl Eq {
+        pub fn ready(&self) -> bool {
+            !self.bands.is_empty()
+        }
+    }
+    #[derive(Default)]
+    pub struct Player {
+        pub queue: Queue,
+        pub browser: Browser,
+        pub eq: Eq,
+        pub status: String,
+        pub progress: i32,
+        pub duration: i32,
+        pub playing: bool,
+        pub home: bool,
+        pub expanded: bool,
+        pub hero: usize,
+        pub cover: Option<Vec<u8>>,
+    }
 }

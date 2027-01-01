@@ -67,7 +67,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 
-// a cold start in order, the system splash shows the filled mark and the overlay draws the same thing in the same spot, the mark holds still while the player service, theme and home come up, then flies into home's logo, and only then does the heavy work get the main thread
+// a cold start in order, the system splash shows the filled mark and the overlay draws the same thing in the same spot, the mark holds still while the player service and home come up, then flies into home's logo, and only then does the heavy work get the main thread
 
 /** process-wide: heavy startup work waits here until the launch intro has landed */
 object LaunchGate {
@@ -124,11 +124,8 @@ private const val RiseTotalMillis = RiseMillis + (RiseOrders - 1) * RiseStaggerM
 private val RiseEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private val RiseDistance = 56.dp
 
-// the essentials get this long then the intro plays regardless, generous because home's first real composition is the heaviest frame of the launch and must land while the mark stands still, a debug build can take a couple of seconds
-private const val EssentialsTimeoutMillis = 2_500L
-
-// the splash steps aside once the first frame is up; a launch with no splash at all moves on after this
-private const val SplashTimeoutMillis = 1_500L
+// Give Home and the system splash one shared deadline. Late Home uses the centred fade.
+private const val EssentialsTimeoutMillis = 850L
 
 // blur through the middle of the morph, in the mark's own units (it scales with the mark)
 private const val BlurPeak = 8f
@@ -261,15 +258,16 @@ internal fun LaunchIntroOverlay(
         if (currentHold) snapshotFlow { !currentHold }.first { it }
         val sceneReady = scene?.takeIf { currentSceneDue() }?.let { async { it.load(context, context.resources.displayMetrics.widthPixels) } }
         val shownAt = SystemClock.uptimeMillis()
+        val splash = async { LaunchGate.awaitSplashGone(EssentialsTimeoutMillis) }
         val inTime = withTimeoutOrNull(EssentialsTimeoutMillis) {
             snapshotFlow { ready && state.homeComposed && state.markBounds != null }.first { it }
         } != null
         // the system splash still covers us until the first frame is up, and flying unnder it would spend the start of the flight where nobody can see it
-        LaunchGate.awaitSplashGone(SplashTimeoutMillis)
+        splash.await()
         // a slow driver must never hold the mark still indefinitely
         if (animationPreload?.isActive == true) withTimeoutOrNull(80L) { animationPreload.join() }
         Timber.tag("LaunchIntro").d(
-            "take-off after %dms, essentials %s (player+theme=%b home=%b logo=%b)",
+            "take-off after %dms, essentials %s (player=%b home=%b logo=%b)",
             SystemClock.uptimeMillis() - shownAt, if (inTime) "ready" else "timed out",
             ready, state.homeComposed, state.markBounds != null,
         )
@@ -370,7 +368,6 @@ internal fun LaunchIntroOverlay(
                     }
                 }
                 .drawBehind {
-                    val t = state.flight.value
                     if (state.landed) return@drawBehind
                     val baseUnit = SplashIconSize.toPx() / SplashViewport
                     val p = state.prelude.value
@@ -387,7 +384,8 @@ internal fun LaunchIntroOverlay(
                         }
                         return@drawBehind
                     }
-                    val fade = if (state.markBounds == null) 1f - smoothstep(0.55f, 1f, t) else 1f
+                    // A targeted flight only moves the layer. Keep the recorded bitmap unchanged.
+                    val fade = if (state.markBounds == null) 1f - smoothstep(0.55f, 1f, state.flight.value) else 1f
                     drawIntoCanvas { canvas ->
                         val native = canvas.nativeCanvas
                         native.save()

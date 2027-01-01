@@ -337,6 +337,21 @@ class MainActivity : ComponentActivity() {
         previous?.dispose()
     }
 
+    private var frameMonitor: FrameMonitor? = null
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (BuildConfig.BUILD_TYPE == "profileable" && frameMonitor == null) {
+            frameMonitor = FrameMonitor(window)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        frameMonitor?.close()
+        frameMonitor = null
+        super.onDetachedFromWindow()
+    }
+
     override fun onStart() {
         super.onStart()
         playerConnection?.isUiVisible?.value = true
@@ -618,14 +633,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // the launch intro waits for this so the whole app doesn't recompose for a new colour scheme halfway through it
-        var themeSettled by remember { mutableStateOf(false) }
-
         LaunchedEffect(playerConnection, enableDynamicTheme, selectedThemeColor) {
             val playerConnection = playerConnection
             if (!enableDynamicTheme || playerConnection == null) {
                 themeColorState.value = selectedThemeColor
-                if (!enableDynamicTheme) themeSettled = true
                 return@LaunchedEffect
             }
 
@@ -633,14 +644,12 @@ class MainActivity : ComponentActivity() {
             lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
                 playerConnection.service.currentMediaMetadata.collectLatest { song ->
                     val url = song?.thumbnailUrl
-                    themeColorState.value = if (url != null) {
-                        com.mochyy.mochymusic.ui.theme.ArtworkPaletteRepository
-                            .load(this@MainActivity, url)
-                            ?.themeColor ?: selectedThemeColor
-                    } else {
-                        selectedThemeColor
-                    }
-                    themeSettled = true
+                    val palettes = com.mochyy.mochymusic.ui.theme.ArtworkPaletteRepository
+                    val cached = palettes.cached(url)
+                    val color = cached ?: palettes.load(this@MainActivity, url)
+                    // A network cover must neither hold the splash nor recolor a moving page.
+                    if (cached == null && color != null && introRequested) LaunchGate.awaitIntro()
+                    themeColorState.value = color?.themeColor ?: selectedThemeColor
                 }
             }
         }
@@ -1652,7 +1661,7 @@ class MainActivity : ComponentActivity() {
                         LaunchIntroOverlay(
                             state = launchIntro,
                             animationPreload = animationPreload,
-                            essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
+                            essentialsReady = playerConnection != null && !choosingProfile,
                             hold = choosingProfile,
                         )
                     }

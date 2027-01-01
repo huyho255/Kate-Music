@@ -1,0 +1,59 @@
+name: Publish Kate test APK
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful main CI run for the current app source
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'huyho255/Kate-Music' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Verify build identity and download APK
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          jq -e '.head_branch == "main" and .event == "push" and .conclusion == "success" and .path == ".github/workflows/build.yml"' run.json
+          sha=$(jq -r .head_sha run.json)
+          if [[ "$sha" != "$GITHUB_SHA" ]]; then
+            # Accept the parent when the only change is adding this publishing workflow.
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" |
+              jq -e --arg sha "$sha" '.parents[0].sha == $sha and (.files | map(.filename)) == [".github/workflows/kate-preview.yml"]'
+          fi
+          echo "BUILD_SHA=$sha" >> "$GITHUB_ENV"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n app-universal-foss-debug -D out
+          files=(out/*.apk)
+          test "${#files[@]}" -eq 1
+          mv "${files[0]}" Kate-Compose-Rust.apk
+      - name: Check original application, signature and Rust integration
+        run: |
+          set -euo pipefail
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" verify --verbose Kate-Compose-Rust.apk
+          "$bt/aapt" dump badging Kate-Compose-Rust.apk > app.txt
+          head -1 app.txt
+          grep -F "package: name='com.huyho255.kate.debug'" app.txt
+          unzip -tq Kate-Compose-Rust.apk
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            for lib in mochystage mochyflac mochyfx; do
+              unzip -p Kate-Compose-Rust.apk "lib/$abi/lib$lib.so" > check.so
+              grep -aq '/rustc/' check.so
+            done
+          done
+          sha256sum Kate-Compose-Rust.apk > SHA256SUMS
+          cat SHA256SUMS
+      - name: Publish test build
+        run: |
+          gh release create "kate-compose-${BUILD_SHA:0:8}" Kate-Compose-Rust.apk SHA256SUMS \
+            -R "$GITHUB_REPOSITORY" --target "$BUILD_SHA" --prerelease \
+            --title 'Kate · Compose + Rust audio test' \
+            --notes 'Original Kate Android UI and music providers. Rust processes stereo separation, room reverb, FLAC PCM packing and effect response analysis. Universal FOSS debug APK for testing. Device verification pending. Based on Mochy Music by realidkroo (https://github.com/realidkroo/mochy-music).'

@@ -2,7 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
-import androidx.activity.compose.BackHandler
+import com.mochyy.mochymusic.ui.component.SearchBackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -162,7 +162,8 @@ fun SearchScreen(
     var query by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue())
     }
-    var active by rememberSaveable { mutableStateOf(false) }
+    // Restore the query across tabs, never the request to open the keyboard.
+    var active by remember { mutableStateOf(false) }
 
     val browseListState = rememberLazyListState()
     val activeListState = rememberLazyListState()
@@ -227,7 +228,7 @@ fun SearchScreen(
         }
     }
 
-    BackHandler(enabled = active) {
+    SearchBackHandler(enabled = active) {
         active = false
         focusManager.clearFocus()
         keyboardController?.hide()
@@ -402,6 +403,7 @@ fun SearchScreen(
                     stringResource(R.string.search_tracks_placeholder)
                 },
                 focused = active,
+                enabled = active,
                 leading = if (active) {
                     {
                         Icon(
@@ -442,7 +444,6 @@ fun SearchScreen(
                 focusRequester = focusRequester,
                 onFocusChanged = { focused ->
                     fieldFocused = focused
-                    if (focused) active = true
                 },
                 readOnlyClick = if (!active) {
                     { active = true }

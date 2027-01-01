@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.IdCardAspect
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.MarqueeStrip
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.currentVipTheme
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -186,6 +187,7 @@ internal fun IdCardBack(
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xFF171717)),
     ) {
+        val theme = currentVipTheme()
         val unit = maxWidth / 332f
         Row(modifier = Modifier.fillMaxSize()) {
             Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -238,17 +240,12 @@ internal fun IdCardBack(
                 }
             }
             MarqueeStrip(
-                text = "KATE",
-                color = Color(0xFF6B6B6B),
-                background = Color(0xFF222222),
+                color = Color(theme.accent),
+                background = Color(theme.strip),
                 modifier = Modifier
                     .width(unit * 42f)
                     .fillMaxHeight(),
-                fontSizeSp = unit.value * 16.5f,
                 running = marqueeRunning,
-                scalloped = true,
-                upright = true,
-                separator = "   ",
             )
         }
     }

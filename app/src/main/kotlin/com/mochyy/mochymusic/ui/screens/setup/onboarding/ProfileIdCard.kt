@@ -9,6 +9,10 @@ import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,21 +47,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -111,14 +109,15 @@ internal fun ProfileIdCard(
     /** true while a finger is down on the card, the whole card lights up a little */
     pressed: () -> Boolean = { false },
 ) {
+    val theme = currentVipTheme()
     val name = idCardName(username)
     val shape = RoundedCornerShape(24.dp)
-    val bodyText = if (silver) Color(0xFF111114) else Color(0xFFE0E0E0)
-    val mutedText = if (silver) Color(0xFF3A3A40) else Color(0xFF8A8A8A)
-    val cardSurface = Color(0xFF191714)
+    val bodyText = if (silver) Color(0xFF111114) else Color(theme.title)
+    val mutedText = if (silver) Color(0xFF3A3A40) else Color(theme.muted)
+    val cardSurface = Color(theme.base)
     // Every Kate profile gets the same local styling, independent of connected services.
-    val gold = Color(0xFFFFD780)
-    val ink = Color(0xFF271B08)
+    val gold = if (silver) Color(0xFFF5C857) else Color(theme.accent)
+    val ink = Color(theme.base)
 
     BoxWithConstraints(
         modifier = modifier
@@ -134,6 +133,14 @@ internal fun ProfileIdCard(
     ) {
         // everything scales with the card, so it reads the same on a narrow phone and a tablet
         val unit = maxWidth / 332f
+        if (!silver) {
+            AsyncImage(
+                model = theme.art,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        }
         Row(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
@@ -168,8 +175,15 @@ internal fun ProfileIdCard(
                         modifier = Modifier
                             .size(unit * 84f)
                             .flyingPart(anchors, photoAlpha) { this.photo = it }
+                            .then(
+                                if (silver) Modifier else Modifier.border(
+                                    unit * 2.5f,
+                                    Brush.sweepGradient(listOf(gold, bodyText, Color(theme.secondary), gold)),
+                                    CircleShape,
+                                ).padding(unit * 3.5f)
+                            )
                             .clip(CircleShape)
-                            .background(if (silver) Color(0xFF5A5A60) else Color(0xFFD0D0D0))
+                            .background(if (silver) Color(0xFF5A5A60) else Color(theme.surface))
                             .then(if (onPhotoClick != null) Modifier.clickable(onClick = onPhotoClick) else Modifier),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -187,10 +201,17 @@ internal fun ProfileIdCard(
                                 tint = Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier.size(unit * 32f),
                             )
+                        } else if (!silver) {
+                            Text(
+                                username.trim().ifEmpty { stringResource(R.string.app_name) }.take(1).uppercase(),
+                                color = bodyText,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = (unit.value * 26f).sp,
+                            )
                         }
                     }
                     Spacer(Modifier.width(unit * 16f))
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.weight(1f).padding(end = if (silver) 0.dp else unit * 86f)) {
                         if (showIdCardOf && silver) {
                             Text(
                                 stringResource(R.string.onb_card_id_of),
@@ -205,8 +226,13 @@ internal fun ProfileIdCard(
                             Text(
                                 text = name,
                                 color = bodyText,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = if (silver) null else androidx.compose.ui.graphics.Shadow(
+                                        color = Color(theme.base), blurRadius = 8f,
+                                    ),
+                                ),
                                 fontFamily = InterFontFamily,
-                                fontSize = (unit.value * 26f).sp,
+                                fontSize = (unit.value * (if (!silver && name.length > 5) 18f else 26f)).sp,
                                 lineHeight = (unit.value * 28f).sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = (-0.6).sp,
@@ -237,7 +263,7 @@ internal fun ProfileIdCard(
                 Spacer(Modifier.weight(1f))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.align(Alignment.End),
+                    modifier = Modifier.align(if (silver) Alignment.End else Alignment.Start),
                 ) {
                     Text(
                         text = stringResource(R.string.profile_card_usr, cardNumber),
@@ -252,19 +278,15 @@ internal fun ProfileIdCard(
                 }
             }
             MarqueeStrip(
-                text = "KATE",
                 color = if (silver) Color(0xFF2B2B30).copy(alpha = 0.78f) else gold,
-                background = if (silver) Color.Black.copy(alpha = 0.16f) else Color(0xFF312815),
+                background = if (silver) Color.Black.copy(alpha = 0.16f) else Color(theme.strip),
                 modifier = Modifier
                     .width(unit * 42f)
                     .fillMaxHeight(),
-                fontSizeSp = unit.value * 16.5f,
                 running = marqueeRunning,
-                scalloped = true,
-                upright = true,
-                separator = "   ",
             )
         }
+
     }
 }
 
@@ -294,105 +316,26 @@ private fun Modifier.flyingPart(
 /** one full pass of the side strip's text */
 private const val MarqueePeriodNanos = 5_200_000_000f
 
-/** vertical text rotated a quarter turn and sliding smoothly forever, drawn not recomposed, holds still while running is false */
+/** The same vector signature used by the navigation bar, on a travelling wave. */
 @Composable
 internal fun MarqueeStrip(
-    text: String,
     color: Color,
     background: Color,
-    fontSizeSp: Float,
     modifier: Modifier = Modifier,
     running: () -> Boolean = { true },
-    scalloped: Boolean = false,
-    upright: Boolean = false,
-    separator: String = "   ·   ",
 ) {
-    val measurer = rememberTextMeasurer()
-    val fontFamily = InterFontFamily
-    val style = remember(color, fontSizeSp, fontFamily) {
-        TextStyle(color = color, fontFamily = fontFamily, fontSize = fontSizeSp.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
-    }
-    val layout = remember(text, separator, style) { measurer.measure("$text$separator", style) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    val isRunning by rememberUpdatedState(running)
-    LaunchedEffect(Unit) {
-        var last = 0L
-        while (true) {
-            if (!isRunning()) {
-                snapshotFlow { isRunning() }.first { it }
-                last = 0L
-            }
-            withInfiniteAnimationFrameNanos { now ->
-                if (last != 0L) progress = (progress + (now - last) / MarqueePeriodNanos) % 1f
-                last = now
-            }
-        }
-    }
-    val stripModifier = if (scalloped && background != Color.Transparent) {
-        modifier.scallopedStripBackground(background)
-    } else if (background != Color.Transparent) {
-        modifier.background(background)
-    } else {
-        modifier
-    }
-    val paintText: LoopPaintScope.() -> (DrawScope.() -> Unit) = remember(layout, scalloped, upright) {
+    val resources = LocalContext.current.resources
+    val wave = remember(resources, color) { VipWave(resources, color.toArgb()) }
+    val progress = rememberCardPhase(running, MarqueePeriodNanos)
+    val drawStrip: LoopPaintScope.() -> (DrawScope.() -> Unit) = remember(wave, background, progress) {
         {
-            val step = layout.size.width.toFloat().coerceAtLeast(1f)
-            val waveInset = if (scalloped) size.width * 0.14f else 0f
-            val bandCenterX = waveInset + (size.width - waveInset) / 2f
             val paint: DrawScope.() -> Unit = {
-                if (upright) {
-                    // rotated -90 degrees so the text reads bottom-to-top and glides smoothly upward
-                    rotate(-90f, pivot = Offset.Zero) {
-                        val textTop = bandCenterX - layout.size.height / 2f
-                        var x = -size.height - step + progress * step
-                        while (x < step) {
-                            drawText(layout, topLeft = Offset(x, textTop))
-                            x += step
-                        }
-                    }
-                } else {
-                    // rotated 90 degrees so the text's x-axis runs down the strip, moving it +x scrolls it downward
-                    rotate(90f, pivot = Offset.Zero) {
-                        translate(left = 0f, top = -bandCenterX - layout.size.height / 2f) {
-                            var x = -step + progress * step
-                            while (x < size.height) {
-                                drawText(layout, topLeft = Offset(x, 0f))
-                                x += step
-                            }
-                        }
-                    }
-                }
+                wave.draw(drawContext.canvas.nativeCanvas, size.width, size.height, background.toArgb(), progress.floatValue)
             }
             paint
         }
     }
-    Spacer(modifier = stripModifier.loopPaint(paintText))
-}
-
-/** Smooth C1-continuous wavy/scalloped left edge for the ID card's side strip, cached once per size. */
-private fun Modifier.scallopedStripBackground(color: Color): Modifier = drawWithCache {
-    val waves = 6
-    val waveH = size.height / waves
-    val amp = (size.width * 0.16f).coerceAtMost(8f * density)
-    val c = waveH * 0.18f
-    val path = Path().apply {
-        moveTo(amp, 0f)
-        for (i in 0 until waves) {
-            val y0 = i * waveH
-            val yMid = y0 + waveH * 0.5f
-            val y1 = (i + 1) * waveH
-            // symmetric vertical-tangent cubic wave: trough (amp) -> crest (0) -> trough (amp)
-            cubicTo(amp, y0 + c, 0f, yMid - c, 0f, yMid)
-            cubicTo(0f, yMid + c, amp, y1 - c, amp, y1)
-        }
-        lineTo(size.width, size.height)
-        lineTo(size.width, 0f)
-        close()
-    }
-    onDrawBehind {
-        drawPath(path, color = color)
-    }
+    Spacer(modifier.loopPaint(drawStrip))
 }
 
 /** brushed silver with a soft diagonal highlight at sheen, 0..1 across the card */
@@ -426,4 +369,24 @@ private fun Modifier.silverSurface(sheen: () -> Float): Modifier = drawWithCache
             blendMode = BlendMode.Screen,
         )
     }
+}
+
+@Composable
+private fun rememberCardPhase(running: () -> Boolean, periodNanos: Float): androidx.compose.runtime.FloatState {
+    val progress = remember { mutableFloatStateOf(0f) }
+    val isRunning by rememberUpdatedState(running)
+    LaunchedEffect(Unit) {
+        var last = 0L
+        while (true) {
+            if (!isRunning()) {
+                snapshotFlow { isRunning() }.first { it }
+                last = 0L
+            }
+            withInfiniteAnimationFrameNanos { now ->
+                if (last != 0L) progress.floatValue = (progress.floatValue + (now - last) / periodNanos) % 1f
+                last = now
+            }
+        }
+    }
+    return progress
 }

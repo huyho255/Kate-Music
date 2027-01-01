@@ -55,7 +55,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mochyy.mochymusic.LocalDatabase
+import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction
+import com.mochyy.mochymusic.ui.player.studio.isDownloadActive
+import com.mochyy.mochymusic.ui.player.studio.rememberPlayerMenuLayout
+import com.mochyy.mochymusic.ui.player.studio.toggleSongDownload
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.PlayerHorizontalPadding
 import androidx.compose.animation.AnimatedVisibility
@@ -82,8 +88,8 @@ fun SongInfoRow(
     onChevronPositioned: (androidx.compose.ui.geometry.Rect) -> Unit = {},
     /** Sends a heart flying when the like button likes the song. */
     likeBurst: LikeBurstState? = null,
-    /** What the round button beside the chevron does (set in the editor's menu); a like out of the box. */
-    sideAction: com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction = com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE,
+    /** What the round button beside the chevron does (set in the editor's menu); download by default. */
+    sideAction: PlayerMenuAction? = null,
     /** [sideAction] is on (repeat on, shuffle on, a sleep timer running...), for its highlight. */
     sideActive: Boolean = false,
     onSideAction: (com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction) -> Unit = {},
@@ -208,7 +214,9 @@ fun SongInfoRow(
                 .onGloballyPositioned { onSidePositioned(it.boundsInRoot()) }
                 .then(sideModifier)
                 .then(if (sideLayer != null) Modifier.graphicsLayer(sideLayer) else Modifier)
-            if (sideAction == com.mochyy.mochymusic.ui.player.studio.PlayerMenuAction.LIKE) {
+            if (sideAction == null) {
+                PlayerHeaderButton(trackInfo.liked, likeBurst, LikeSlot.PLAYER, sidePlaced)
+            } else if (sideAction == PlayerMenuAction.LIKE) {
                 val likeHaptics = com.mochyy.mochymusic.ui.component.LocalMochyHaptics.current
                 PressScaleActionButton(
                     icon = if (trackInfo.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
@@ -571,5 +579,43 @@ fun PressScaleActionButton(
                 }
             }
         }
+    }
+}
+
+// The queue header and landscape cover have a single action beside the artwork.
+@Composable
+internal fun PlayerHeaderButton(
+    liked: Boolean,
+    likeBurst: LikeBurstState?,
+    slot: LikeSlot,
+    modifier: Modifier = Modifier,
+) {
+    val connection = LocalPlayerConnection.current ?: return
+    if (rememberPlayerMenuLayout().side == PlayerMenuAction.DOWNLOAD) {
+        val song by connection.mediaMetadata.collectAsState()
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val database = LocalDatabase.current
+        val downloads = LocalDownloadUtil.current
+        val state = song?.let { downloads.downloadStates[it.id] }
+        PressScaleActionButton(
+            icon = R.drawable.download,
+            tint = Color.White,
+            containerColor = if (isDownloadActive(state)) ButtonLit else ButtonFill,
+            onClick = {
+                song?.let { toggleSongDownload(context, database, it, downloads.downloadStates[it.id]) }
+            },
+            modifier = modifier,
+        )
+    } else {
+        PressScaleActionButton(
+            icon = if (liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
+            tint = Color.White,
+            containerColor = if (liked) ButtonLit else ButtonFill,
+            onClick = {
+                if (likeBurst != null) likeBurst.likeFromButton(slot, liked, connection::toggleLike)
+                else connection.toggleLike()
+            },
+            modifier = modifier.likeButtonTarget(likeBurst, slot),
+        )
     }
 }

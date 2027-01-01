@@ -706,6 +706,8 @@ fun BottomSheet(
                         }
                 ) {
 
+                    // Register before child panes so their Back handlers close them first.
+                    SheetBackHandler(state)
                     val showBackground by remember { derivedStateOf { !state.isDismissed } }
                     val showControls by remember { derivedStateOf { !state.isDismissed } }
 
@@ -790,8 +792,6 @@ fun BottomSheet(
                         collapsedContent()
                     }
                 }
-
-                SheetBackHandler(state)
             }
         }
     }
@@ -929,7 +929,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectSh
 // its own function, so the sheet leaving collapsed or dismissed doesn't recompose the whole sheet
 @Composable
 private fun SheetBackHandler(state: BottomSheetState) {
-    if (!state.isCollapsed && !state.isDismissed) {
+    // Own Back from the expand request, including the frame before the spring starts.
+    if (state.handlesBack) {
         BackHandler {
             if (state.backInterceptor?.invoke() != true) state.collapseSoft()
         }
@@ -977,6 +978,8 @@ class BottomSheetState(
 
     // open or on its way there, is expanded only holds once the open spring settles and drops on a window height change, so the player's menus and swipe down go by this instead
     val isExpandedOrExpanding by derivedStateOf { anchor() == expandedAnchor }
+
+    internal val handlesBack by derivedStateOf { isExpandedOrExpanding || value > collapsedBound }
 
     // dismissed or on its way there, so a song arriving mid-dismiss still brings the mini player back
     val isDismissedOrDismissing by derivedStateOf { anchor() == dismissedAnchor }

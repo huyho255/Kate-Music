@@ -106,6 +106,7 @@ class App : Application(), SingletonImageLoader.Factory {
 
         PreferencesCache.start(this, applicationScope)
         com.mochyy.mochymusic.profiles.ProfileIdentity.start(this, applicationScope)
+        if (isMainProcess(this)) com.mochyy.mochymusic.widget.VipCardWidget.observe(this, applicationScope)
         if (!isTelevision() && isMainProcess(this)) AppFonts.start(this, applicationScope)
         // tokens saved before the vault existed are sealed on the first start after the update
         applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { (dataStore as? com.mochyy.mochymusic.utils.SecretPreferences)?.sealLeftovers() }

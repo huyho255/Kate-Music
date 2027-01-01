@@ -323,7 +323,11 @@ internal fun RowScope.NavTab(
     // Both icons stay loaded, so lighting a tab never shows an empty frame while its filled icon loads.
     val unlitIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdInactive)
     val litIcon = coil3.compose.rememberAsyncImagePainter(model = screen.iconIdActive)
-    val iconSize = if (screen == Screens.Home || screen == Screens.Search) 22.dp else 24.dp
+    val iconSize = when (screen) {
+        Screens.Home, Screens.Search -> 22.dp
+        Screens.Settings -> 28.dp
+        else -> 24.dp
+    }
 
     Box(
         modifier = Modifier
@@ -358,13 +362,14 @@ private fun TabIcons(
     iconSize: androidx.compose.ui.unit.Dp,
     lit: () -> Float,
 ) {
+    val iconWidth = if (screen == Screens.Settings) 44.dp else iconSize
     Box(contentAlignment = Alignment.Center) {
         Icon(
             painter = unlitIcon,
             contentDescription = stringResource(screen.titleId),
             tint = Color.White,
             modifier = Modifier
-                .size(iconSize)
+                .size(iconWidth, iconSize)
                 .graphicsLayer {
                     alpha = UnlitIconAlpha * (1f - lit())
                     compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -375,7 +380,7 @@ private fun TabIcons(
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier
-                .size(iconSize)
+                .size(iconWidth, iconSize)
                 .graphicsLayer {
                     alpha = lit()
                     compositingStrategy = CompositingStrategy.ModulateAlpha

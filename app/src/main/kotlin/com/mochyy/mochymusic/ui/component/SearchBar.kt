@@ -2,7 +2,6 @@
 
 package com.mochyy.mochymusic.ui.component
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -141,7 +140,7 @@ fun TopSearch(
                  }
             }
 
-            BackHandler(enabled = active) {
+            SearchBackHandler(enabled = active) {
                 onActiveChange(false)
             }
         }

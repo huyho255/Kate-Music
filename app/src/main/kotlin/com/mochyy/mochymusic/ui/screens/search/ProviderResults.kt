@@ -1,6 +1,6 @@
 package com.mochyy.mochymusic.ui.screens.search
 
-import androidx.activity.compose.BackHandler
+import com.mochyy.mochymusic.ui.component.SearchBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -85,7 +85,7 @@ internal fun ProviderResults(
             error = true
         }
     }
-    BackHandler(enabled = page != null) { page = null }
+    SearchBackHandler(enabled = page != null) { page = null }
     val results = rows
     LazyColumn(
         state = listState,

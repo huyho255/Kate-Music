@@ -3,9 +3,11 @@
 package com.mochyy.mochymusic.ui.component
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +46,14 @@ internal class NavBackBridge(val phone: NavigationEventDispatcherOwner) : Naviga
     private val swipe = DirectNavigationEventInput()
     private val fromPhone = PhoneBack()
     private val toHost = HostBack()
+
+    private var hostEnabled = false
+    private var playerOpen = false
+
+    fun setPlayerOpen(open: Boolean) {
+        playerOpen = open
+        fromPhone.isBackEnabled = hostEnabled && !playerOpen
+    }
 
     fun attach() {
         phone.navigationEventDispatcher.addHandler(fromPhone)
@@ -172,9 +182,23 @@ internal class NavBackBridge(val phone: NavigationEventDispatcherOwner) : Naviga
 
         // the phone's back is only ours while the host has a page to go back to
         override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
-            fromPhone.isBackEnabled = hasEnabledHandlers
+            hostEnabled = hasEnabledHandlers
+            fromPhone.isBackEnabled = hostEnabled && !playerOpen
         }
     }
+}
+
+// Keep the host behind the player from popping a hidden route on a button press or edge swipe.
+@Composable
+private fun PlayerBackPriority(bridge: NavBackBridge) {
+    val open = LocalPlayerBottomSheetState.current?.handlesBack == true
+    SideEffect { bridge.setPlayerOpen(open) }
+}
+
+// Search pages register directly with Android, outside the navigation bridge.
+@Composable
+internal fun SearchBackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+    BackHandler(enabled = enabled && LocalPlayerBottomSheetState.current?.handlesBack != true, onBack = onBack)
 }
 
 // wraps the nav host, whose own back handler then listens to the bridge instead of the phone
@@ -186,6 +210,7 @@ internal fun BridgedBack(content: @Composable () -> Unit) {
         return
     }
     val bridge = remember(phone) { NavBackBridge(phone) }
+    PlayerBackPriority(bridge)
     DisposableEffect(bridge) {
         bridge.attach()
         onDispose { bridge.detach() }

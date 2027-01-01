@@ -15,6 +15,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -78,6 +80,7 @@ fun SearchSidePane(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    var editing by remember(currentRoute) { mutableStateOf(false) }
     val pauseSearchHistory by rememberPreference(PauseSearchHistoryKey, defaultValue = false)
     val offlineMode by rememberPreference(OfflineModeKey, defaultValue = false)
     val catalogAvailable by com.mochyy.mochymusic.backend.CatalogBackend.isAvailable.collectAsState()
@@ -145,8 +148,18 @@ fun SearchSidePane(
     LaunchedEffect(focusAsked?.value) {
         if (focusAsked?.value != true) return@LaunchedEffect
         searchEntry?.savedStateHandle?.set(SearchFocusKey, false)
-        runCatching { focusRequester.requestFocus() }
-        keyboard?.show()
+        if (editing) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        } else {
+            editing = true
+        }
+    }
+    LaunchedEffect(editing) {
+        if (editing) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
     }
 
     Box(modifier = modifier.width(searchPaneWidth(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp)).fillMaxHeight()) {
@@ -211,7 +224,9 @@ fun SearchSidePane(
                 onValueChange = onQueryChange,
                 onSearch = commit,
                 placeholder = stringResource(R.string.search_tracks_placeholder),
-                focused = true,
+                focused = editing,
+                enabled = editing,
+                readOnlyClick = if (editing) null else ({ editing = true }),
                 trailing = if (query.text.isNotEmpty()) {
                     {
                         Icon(

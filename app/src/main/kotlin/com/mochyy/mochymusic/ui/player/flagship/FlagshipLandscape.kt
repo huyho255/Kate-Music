@@ -119,7 +119,7 @@ import com.mochyy.mochymusic.ui.motion.tween
 import com.mochyy.mochymusic.ui.player.BackdropBlurTransformation
 import com.mochyy.mochymusic.ui.player.CarouselCrossfade
 import com.mochyy.mochymusic.ui.player.ButtonFill
-import com.mochyy.mochymusic.ui.player.ButtonLit
+import com.mochyy.mochymusic.ui.player.PlayerHeaderButton
 import com.mochyy.mochymusic.ui.player.CarouselPictures
 import com.mochyy.mochymusic.ui.player.LikeBurstState
 import com.mochyy.mochymusic.ui.player.LikeSlot
@@ -139,7 +139,6 @@ import com.mochyy.mochymusic.ui.player.customize.PlayerBackgroundContent
 import com.mochyy.mochymusic.ui.player.customize.isDisc
 import com.mochyy.mochymusic.ui.player.customize.rememberWarpShader
 import com.mochyy.mochymusic.ui.player.letTouchesThroughWhenHidden
-import com.mochyy.mochymusic.ui.player.likeButtonTarget
 import com.mochyy.mochymusic.ui.player.rememberTextSlots
 import com.mochyy.mochymusic.ui.player.studio.StudioAnchors
 import com.mochyy.mochymusic.ui.player.studio.StudioParts
@@ -185,7 +184,7 @@ private const val LandscapeControlsIdleMs = 3_500L
 private val PanelGutter = 26.dp
 private val CoverGutter = 20.dp
 
-// the like and the menu chevron, stacked cleanly in their own column at the bottom right
+// the side action and the menu chevron, stacked cleanly in their own column at the bottom right
 private val ButtonSize = 34.dp
 private val ButtonGap = 10.dp
 private val SideButtonsRoom = ButtonSize + 28.dp
@@ -605,7 +604,7 @@ internal fun FlagshipLandscape(
             }
         }
 
-        // stacked like and chevron buttons in their own right-edge gutter so nothing can overlap them
+        // stacked side action and chevron buttons in their own right-edge gutter so nothing can overlap them
         if (!onTv) CoverButtons(
             liked = track.liked,
             likeBurst = likeBurst,
@@ -1410,7 +1409,7 @@ private fun TitleLines(title: String, artist: String, modifier: Modifier, compac
     }
 }
 
-// the like over the menu chevron, stacked at the right edge with studio anchors wired
+// the side action over the menu chevron, stacked at the right edge with studio anchors wired
 @Composable
 private fun CoverButtons(
     liked: Boolean,
@@ -1423,19 +1422,15 @@ private fun CoverButtons(
     editing: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val connection = LocalPlayerConnection.current ?: return
     Column(
         verticalArrangement = Arrangement.spacedBy(ButtonGap),
         modifier = modifier,
     ) {
-        PressScaleActionButton(
-            icon = if (liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-            tint = Color.White,
-            containerColor = if (liked) ButtonLit else ButtonFill,
-            size = ButtonSize,
-            onClick = { likeBurst.likeFromButton(LikeSlot.PLAYER, liked, connection::toggleLike) },
+        PlayerHeaderButton(
+            liked = liked,
+            likeBurst = likeBurst,
+            slot = LikeSlot.PLAYER,
             modifier = Modifier
-                .likeButtonTarget(likeBurst, LikeSlot.PLAYER)
                 .onGloballyPositioned { if (!editing) studioAnchors?.capture(studioAnchors.sideButton, it) }
                 .then(if (studioPieces != null) Modifier.studioPiece(studioPieces, StudioPieces.SIDE) else Modifier),
         )

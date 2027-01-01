@@ -633,6 +633,7 @@ class PlayerConnection(
                 artist = item.song.artists.joinToString { it.name },
                 artworkUri = item.song.thumbnailUrl?.let(android.net.Uri::parse),
                 duration = item.song.duration * 1000L,
+                metadata = item.song,
                 isAutoplay = false,
                 isManual = false,
             )

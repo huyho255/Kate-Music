@@ -43,8 +43,7 @@ class PlayerMenuExtras internal constructor(
     fun isActive(action: PlayerMenuAction): Boolean = when (action) {
         PlayerMenuAction.KEEP_AWAKE -> keepScreenOn
         PlayerMenuAction.TRANSLATE_LYRICS -> translating
-        PlayerMenuAction.DOWNLOAD -> downloadState == Download.STATE_COMPLETED || downloadState == Download.STATE_DOWNLOADING ||
-            downloadState == Download.STATE_QUEUED
+        PlayerMenuAction.DOWNLOAD -> isDownloadActive(downloadState)
         else -> false
     }
 
@@ -64,36 +63,45 @@ class PlayerMenuExtras internal constructor(
                     openLyrics()
                 }
             }
-            PlayerMenuAction.DOWNLOAD -> toggleDownload()
+            PlayerMenuAction.DOWNLOAD -> song?.let { toggleSongDownload(context, database, it, downloadState) }
             PlayerMenuAction.ADD_TO_PLAYLIST -> if (song != null) showAddToPlaylist()
             else -> return false
         }
         return true
     }
 
-    private fun toggleDownload() {
-        val song = song ?: return
-        if (isActive(PlayerMenuAction.DOWNLOAD)) {
-            DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, song.id, false)
-            toast(context.getString(if (downloadState == Download.STATE_COMPLETED) R.string.ps_extras_download_removed else R.string.ps_extras_download_stopped))
-            return
-        }
-        // an imported file is already here, and downloading it only looked it up online by name
-        if (song.id.startsWith("LOCAL_")) {
-            toast(context.getString(R.string.local_already_on_phone))
-            return
-        }
-        // the song has to be in the database for its download to be listed and played from there
-        database.transaction { insert(song) }
-        val request = DownloadRequest.Builder(song.id, song.id.toUri())
-            .setCustomCacheKey(song.id)
-            .setData(song.title.toByteArray())
-            .build()
-        DownloadService.sendAddDownload(context, ExoDownloadService::class.java, request, false)
-        toast(context.getString(R.string.ps_extras_downloading, song.title))
-    }
-
     private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+}
+
+internal fun isDownloadActive(downloadState: Int?): Boolean =
+    downloadState == Download.STATE_COMPLETED || downloadState == Download.STATE_DOWNLOADING ||
+        downloadState == Download.STATE_QUEUED
+
+internal fun toggleSongDownload(
+    context: Context,
+    database: MusicDatabase,
+    song: MediaMetadata,
+    downloadState: Int?,
+) {
+    fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    if (isDownloadActive(downloadState)) {
+        DownloadService.sendRemoveDownload(context, ExoDownloadService::class.java, song.id, false)
+        toast(context.getString(if (downloadState == Download.STATE_COMPLETED) R.string.ps_extras_download_removed else R.string.ps_extras_download_stopped))
+        return
+    }
+    // an imported file is already here, and downloading it only looked it up online by name
+    if (song.localUri != null || song.id.startsWith("LOCAL_")) {
+        toast(context.getString(R.string.local_already_on_phone))
+        return
+    }
+    // the song has to be in the database for its download to be listed and played from there
+    database.transaction { insert(song) }
+    val request = DownloadRequest.Builder(song.id, song.id.toUri())
+        .setCustomCacheKey(song.id)
+        .setData(song.title.toByteArray())
+        .build()
+    DownloadService.sendAddDownload(context, ExoDownloadService::class.java, request, false)
+    toast(context.getString(R.string.ps_extras_downloading, song.title))
 }
 
 /** Also shows the add-to-playlist sheet when its action asks for it. */

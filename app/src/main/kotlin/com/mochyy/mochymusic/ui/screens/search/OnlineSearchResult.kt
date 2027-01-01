@@ -2,7 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
-import androidx.activity.compose.BackHandler
+import com.mochyy.mochymusic.ui.component.SearchBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -240,7 +240,7 @@ fun OnlineSearchResult(
         }
     }
 
-    BackHandler {
+    SearchBackHandler {
         if (searchActive) {
             searchActive = false
             query = TextFieldValue(viewModel.query, TextRange(viewModel.query.length))

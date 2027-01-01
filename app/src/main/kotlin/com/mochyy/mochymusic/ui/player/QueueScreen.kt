@@ -55,7 +55,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import androidx.media3.exoplayer.offline.Download
+import com.mochyy.mochymusic.LocalDatabase
+import com.mochyy.mochymusic.LocalDownloadUtil
 import com.mochyy.mochymusic.LocalPlayerConnection
+import com.mochyy.mochymusic.ui.player.studio.isDownloadActive
+import com.mochyy.mochymusic.ui.player.studio.toggleSongDownload
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.PlayerHorizontalPadding
 import com.mochyy.mochymusic.ui.component.PlayingIndicatorBox
@@ -248,7 +253,7 @@ fun QueueScreen(
     val density = androidx.compose.ui.platform.LocalDensity.current
 
     Column(modifier = modifier.fillMaxSize()) {
-        // same box as the lyrics header, the cover is drawn here by the morph layer so this only holds its hitbox, and the like button moved up here from the button column
+        // same box as the lyrics header, the cover is drawn here by the morph layer so this only holds its hitbox, with the side action on the right
         if (showHeader) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -265,20 +270,7 @@ fun QueueScreen(
                     .clickable { if (immersive) immersive = false else onClose() },
             )
             Spacer(modifier = Modifier.weight(1f))
-            PressScaleActionButton(
-                icon = if (trackInfo.liked) R.drawable.ic_untitled_heart else R.drawable.ic_untitled_heart_unfill,
-                tint = if (trackInfo.liked) Color.White else Color.White.copy(alpha = 0.85f),
-                containerColor = if (trackInfo.liked) ButtonLit else ButtonFill,
-                onClick = {
-                    if (likeBurst != null) {
-                        likeBurst.likeFromButton(LikeSlot.QUEUE, trackInfo.liked, playerConnection::toggleLike)
-                    } else {
-                        playerConnection.toggleLike()
-                    }
-                },
-                hasShadow = false,
-                modifier = Modifier.likeButtonTarget(likeBurst, LikeSlot.QUEUE),
-            )
+            PlayerHeaderButton(trackInfo.liked, likeBurst, LikeSlot.QUEUE)
         }
 
         // Pack-driven YouTube Music Up Next mood filters (disabled by default in mochy-essentials; hidden when disabled or unsupported)
@@ -742,6 +734,7 @@ private fun QueueSongRow(
                 )
             }
         }
+        QueueDownloadButton(item, isDragging)
         if (handle != null) {
             Spacer(modifier = Modifier.width(4.dp))
             handle()
@@ -763,4 +756,40 @@ private fun NowPlayingIndicator() {
         shape = RowArtShape,
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+@Composable
+private fun QueueDownloadButton(item: QueueItemData, isDragging: Boolean) {
+    val song = item.metadata ?: return
+    if (song.localUri != null || song.id.startsWith("LOCAL_")) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val database = LocalDatabase.current
+    val downloads = LocalDownloadUtil.current
+    val state = downloads.downloadStates[song.id]
+    val active = isDownloadActive(state)
+    val completed = state == Download.STATE_COMPLETED
+    androidx.compose.material3.IconButton(
+        onClick = {
+            // A repeated tap in the queue should never remove a saved song.
+            val latest = downloads.downloadStates[song.id]
+            if (!isDownloadActive(latest)) toggleSongDownload(context, database, song, latest)
+        },
+        enabled = !isDragging && !active,
+        modifier = Modifier.size(HandleSize),
+    ) {
+        if (active && !completed) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                color = Color.White,
+                strokeWidth = 2.dp,
+            )
+        } else {
+            Icon(
+                painter = painterResource(if (completed) R.drawable.offline else R.drawable.download),
+                contentDescription = stringResource(if (completed) R.string.downloaded else R.string.ps_action_download),
+                tint = Color.White.copy(alpha = if (completed) 1f else 0.72f),
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
 }

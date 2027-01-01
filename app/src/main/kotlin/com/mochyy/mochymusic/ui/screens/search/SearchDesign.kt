@@ -524,6 +524,15 @@ fun SearchField(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            if (!enabled && readOnlyClick != null && value.text.isNotEmpty()) {
+                Text(
+                    text = value.text,
+                    color = SearchColors.Primary,
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             if (enabled) {
                 BasicTextField(
                     value = value,

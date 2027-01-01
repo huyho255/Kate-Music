@@ -14,6 +14,12 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.VipTheme
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.VipThemeKey
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -864,6 +870,8 @@ fun ProfileScreen(navController: NavController) {
                         }
 
 
+                        VipThemePicker()
+                        Spacer(Modifier.height(22.dp))
                         SectionHeading(stringResource(R.string.profile_section_what_to_do))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1186,5 +1194,39 @@ private fun ActionTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun VipThemePicker() {
+    val (saved, select) = rememberPreference(VipThemeKey, VipTheme.Neon.name)
+    val current = VipTheme.from(saved)
+    SectionHeading(stringResource(R.string.ps_studio_card_style))
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        VipTheme.entries.forEach { option ->
+            val selected = current == option
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                modifier = Modifier.weight(1f).height(58.dp).clip(shape)
+                    .selectable(selected, role = Role.RadioButton, onClick = { select(option.name) })
+                    .border(if (selected) 2.dp else 1.dp,
+                        if (selected) Color(option.accent) else Color.White.copy(alpha = 0.22f), shape),
+            ) {
+                coil3.compose.AsyncImage(
+                    model = option.art,
+                    contentDescription = option.name,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    alignment = Alignment.CenterEnd,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (selected) Icon(
+                    painter = painterResource(R.drawable.check),
+                    contentDescription = null,
+                    tint = Color(option.accent),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(5.dp)
+                        .background(Color(option.base), RoundedCornerShape(10.dp)).size(19.dp).padding(2.dp),
+                )
+            }
+        }
     }
 }

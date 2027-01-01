@@ -102,7 +102,6 @@ import com.mochyy.mochymusic.ui.player.flagship.CoverFrost
 import com.mochyy.mochymusic.ui.player.flagship.CoverTopFrost
 import com.mochyy.mochymusic.ui.player.flagship.flagshipBarFootprint
 import com.mochyy.mochymusic.ui.player.flagship.rememberAmbientColors
-import androidx.activity.compose.BackHandler
 import com.mochyy.mochymusic.ui.component.BottomSheet
 import com.mochyy.mochymusic.ui.component.BottomSheetState
 import com.mochyy.mochymusic.ui.component.ExpandedSwipe
@@ -1150,16 +1149,6 @@ private fun PlayerSheet(
                         styleQueueOpen = false
                     }
                 }
-                androidx.compose.runtime.DisposableEffect(state, styleLyricsOpen, styleQueueOpen) {
-                    state.backInterceptor = {
-                        when {
-                            styleLyricsOpen -> { styleLyricsOpen = false; true }
-                            styleQueueOpen -> { styleQueueOpen = false; true }
-                            else -> false
-                        }
-                    }
-                    onDispose { state.backInterceptor = null }
-                }
                 // a module player can bring its own lyrics and queue pages; every other style gets mochy's
                 com.mochyy.mochymusic.ui.player.styles.StyleOrModuleLyricsPage(
                     open = styleLyricsOpen && styleOpen,
@@ -1854,19 +1843,22 @@ private fun PlayerSheet(
             }
         }
 
-        // reads page dynamically inside the callback so back interception never triggers root recomposition
-        androidx.compose.runtime.DisposableEffect(state, transition) {
+        // One owner for every style. A page retained by an inactive style must not consume Back.
+        androidx.compose.runtime.DisposableEffect(state, transition, playerStyle) {
             state.backInterceptor = {
-                if (transition.page != PlayerPage.NONE) {
-                    transition.close()
-                    true
-                } else {
-                    false
+                when {
+                    showExpandMenu -> { showExpandMenu = false; true }
+                    playerStyle.flagshipFamily && transition.page != PlayerPage.NONE -> {
+                        transition.close()
+                        true
+                    }
+                    !playerStyle.flagshipFamily && styleLyricsOpen -> { styleLyricsOpen = false; true }
+                    !playerStyle.flagshipFamily && styleQueueOpen -> { styleQueueOpen = false; true }
+                    else -> false
                 }
             }
             onDispose { state.backInterceptor = null }
         }
-        PageBackHandler(state, pageOpen = { transition.page != PlayerPage.NONE }) { transition.close() }
 
         // the sheets' flags read in a scope of their own, so opening one doesn't recompose the whole player under it
         com.mochyy.mochymusic.ui.utils.OwnScope {
@@ -2059,9 +2051,4 @@ private fun OnSheetHeadingDown(state: BottomSheetState, onHeadingDown: () -> Uni
     LaunchedEffect(state.isExpandedOrExpanding) {
         if (!state.isExpandedOrExpanding) currentOnHeadingDown()
     }
-}
-
-@Composable
-private fun PageBackHandler(state: BottomSheetState, pageOpen: () -> Boolean, onBack: () -> Unit) {
-    if (pageOpen() && state.isExpandedOrExpanding) BackHandler(onBack = onBack)
 }

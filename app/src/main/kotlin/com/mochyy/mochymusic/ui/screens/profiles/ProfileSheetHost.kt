@@ -61,6 +61,7 @@ import com.mochyy.mochymusic.ui.component.PopupSheetState
 import com.mochyy.mochymusic.ui.screens.recap.lerpF
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.IdCardAnchors
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.MarqueeStrip
+import com.mochyy.mochymusic.ui.screens.setup.onboarding.currentVipTheme
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfileIdCard
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.idCardName
@@ -164,7 +165,6 @@ val LocalProfileSheet = staticCompositionLocalOf { ProfileSheetController() }
 
 // the id card's own charcoal, which the sheet's rows share so the flying card never changes colour
 internal val ProfileRowSurface = Color(0xFF171717)
-private val CardStripColor = Color(0xFF222222)
 private val RowStripColor = Color(0xFF383838)
 private val CardCorner = 24.dp
 
@@ -185,6 +185,7 @@ private class OriginHolder {
 @Composable
 private fun FlyingCard(controller: ProfileSheetController, origin: OriginHolder) {
     val look = controller.look ?: return
+    val theme = currentVipTheme()
     val profiles by Profiles.profiles.collectAsState()
     val activeId by Profiles.activeId.collectAsState()
     val active = profiles.firstOrNull { it.id == activeId } ?: Profiles.active()
@@ -299,7 +300,7 @@ private fun FlyingCard(controller: ProfileSheetController, origin: OriginHolder)
                 Modifier
                     .fillMaxSize()
                     .drawBehind {
-                        drawRect(lerpColor(CardStripColor, RowStripColor, progress()))
+                        drawRect(lerpColor(Color(theme.strip), RowStripColor, progress()))
                     },
             )
             Box(
@@ -308,13 +309,9 @@ private fun FlyingCard(controller: ProfileSheetController, origin: OriginHolder)
                     .graphicsLayer { alpha = (1f - progress() * 2.3f).coerceIn(0f, 1f) },
             ) {
                 MarqueeStrip(
-                    text = "KATE",
-                    color = Color(0xFFDCDCDC),
+                    color = Color(theme.accent),
                     background = Color.Transparent,
-                    fontSizeSp = unitDp.value * 16.5f,
                     running = { false },
-                    separator = "   ",
-                    upright = true,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

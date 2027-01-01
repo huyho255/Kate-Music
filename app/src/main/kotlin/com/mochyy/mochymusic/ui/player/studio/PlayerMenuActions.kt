@@ -39,7 +39,7 @@ enum class PlayerMenuAction(val label: String, @param:StringRes val labelRes: In
 
     companion object {
         val DefaultSlots = listOf(OTHER_MENU, SLEEP_TIMER, SEE_VIDEO, REPEAT)
-        val DefaultSide = LIKE
+        val DefaultSide = DOWNLOAD
 
         fun parseSlots(stored: String): List<PlayerMenuAction> {
             val parsed = stored.split(',').mapNotNull { name -> entries.firstOrNull { it.name == name } }
@@ -82,6 +82,10 @@ fun rememberPlayerMenuLayout(): PlayerMenuLayout {
     val (slotsStored, onSlots) = rememberPreference(PlayerMenuSlotsKey, defaultValue = "")
     val (sideStored, onSide) = rememberPreference(PlayerSideButtonKey, defaultValue = "")
     val slots = remember(slotsStored) { PlayerMenuAction.parseSlots(slotsStored) }
-    val side = remember(sideStored) { PlayerMenuAction.parseSide(sideStored) }
+    val side = remember(sideStored, slots) {
+        // Older layouts may already have Download in the menu and an implicit Like on the side.
+        if (sideStored.isEmpty() && PlayerMenuAction.DOWNLOAD in slots) PlayerMenuAction.LIKE
+        else PlayerMenuAction.parseSide(sideStored)
+    }
     return remember(slots, side, onSlots, onSide) { PlayerMenuLayout(slots, side, onSlots, onSide) }
 }

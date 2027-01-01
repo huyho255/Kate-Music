@@ -82,13 +82,13 @@
     <string name="s3_transfer_import_no_space_db">Not enough free space on this phone for your library database.</string>
     <string name="s3_transfer_import_no_library">That export has no library inside. Export again from your old app.</string>
     <string name="s3_transfer_import_cant_open">Couldn\'t open that file. Try picking it again.</string>
-    <string name="s3_transfer_import_newer">This export comes from a newer Mochy. Update Kate first, then import it again.</string>
+    <string name="s3_transfer_import_newer">This export comes from a newer version of Kate. Update Kate first, then import it again.</string>
     <string name="s3_transfer_import_too_old">This export is too old for Kate to read. Update your old app, export again and import that.</string>
     <string name="s3_transfer_import_oversized_meta">This export contains an oversized metadata entry.</string>
     <string name="s3_transfer_import_oversized_settings">This export contains an oversized settings file.</string>
     <string name="s3_transfer_import_expanded_too_big">This export expanded past its declared size.</string>
     <string name="s3_transfer_import_damaged">The library in that export is damaged. Export again from your old app.</string>
-    <string name="s3_transfer_import_not_mochy">That isn\'t a Mochy export. Pick the .zip you exported from your old app.</string>
+    <string name="s3_transfer_import_not_mochy">That isn\'t a Kate or Mochy export. Pick the .zip you exported from your old app.</string>
     <string name="s3_transfer_import_no_space_finish">Not enough free space to finish importing this backup.</string>
     <string name="s3_transfer_import_failed">Couldn\'t import that file. Try exporting again or picking the file again.</string>
 

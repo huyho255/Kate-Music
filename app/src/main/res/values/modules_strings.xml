@@ -143,7 +143,7 @@
     <string name="module_items_broken">What\'s in there is broken, so it can\'t run. Ask whoever made it for a fixed copy.</string>
     <string name="module_items_too_big">That\'s too big for %1$s to take.</string>
     <string name="modules_file_not_signed">This ZIP contains untrusted code. Review script access in Settings → Security &amp; privacy.</string>
-    <string name="modules_code_broken">This module\'s code didn\'t start. It may be made for a different version of Mochy.</string>
+    <string name="modules_code_broken">This module\'s code didn\'t start. It may be made for a different version of Kate.</string>
     <string name="modules_github_no_release">That GitHub project hasn\'t published a release yet. Ask whoever made it to publish one with the module\'s .zip attached.</string>
     <string name="modules_github_no_module">The newest release has no module in it. Kate looks for a .zip with \"mochyymodule\" in its name, like glass.mochyymodule.zip.</string>
     <string name="skin_customise_row">Customise %1$s</string>
@@ -306,7 +306,7 @@
     <!-- script and code module security warning sheets -->
     <string name="module_script_warn_title">Heads up: third-party script</string>
     <string name="module_script_warn_code_title">Heads up: code module</string>
-    <string name="module_script_warn_body">Scripts run third-party code made by other people, not Mochy. Make sure you trust where this came from before adding it.</string>
+    <string name="module_script_warn_body">Scripts run third-party code made by other people, not Kate. Make sure you trust where this came from before adding it.</string>
     <string name="module_script_warn_code_body">This module carries its own executable code (like a JS script runner). Only install it if you trust where it came from.</string>
     <string name="module_script_sandbox_title">What Kate locks down</string>
     <string name="module_script_sandbox_body">Your YouTube login, WebDAV and cloud backup passwords, Discord session, API keys, local network, and private app files are sealed off. Anything trying to extract them gets blocked.</string>
@@ -593,8 +593,8 @@
     <string name="modules_batch_pack_community">Community pack · %1$d inside</string>
     <string name="modules_pack_unreadable">Kate couldn\'t open that file. Try picking it again.</string>
     <string name="modules_pack_too_big">That pack is too big for Kate to take.</string>
-    <string name="modules_pack_too_new">That pack was made for a newer Mochy. Update Kate, then try again.</string>
-    <string name="modules_pack_too_old">That pack was made for an older Mochy. Ask whoever made it for an updated copy.</string>
+    <string name="modules_pack_too_new">That pack was made for a newer version of Kate. Update Kate, then try again.</string>
+    <string name="modules_pack_too_old">That pack was made for an older version of Kate. Ask whoever made it for an updated copy.</string>
     <string name="modules_pack_damaged">That pack is damaged or didn\'t finish downloading. Download it again and try once more.</string>
     <string name="modules_pack_unsafe">That pack has files in it Kate won\'t open, so it wasn\'t added.</string>
     <string name="modules_pack_empty">That pack has nothing in it Kate can run.</string>
@@ -614,7 +614,7 @@
     <string name="module_chart_popular_blurb">What people add the most. Each person counts once.</string>
     <string name="module_chart_must_have_blurb">The ones the mods think everyone should try.</string>
     <string name="module_chart_hi_res_blurb">Sources that play lossless and hi-res sound.</string>
-    <string name="module_chart_minigames_blurb">Little games that run right inside Mochy.</string>
+    <string name="module_chart_minigames_blurb">Little games that run right inside Kate.</string>
     <string name="web_check_title">Quick check for %1$s</string>
     <string name="web_check_body">Tap the box so %1$s can play</string>
 

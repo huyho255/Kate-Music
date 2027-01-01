@@ -1,1 +1,1 @@
-Kate is an Android music player for supported links and audio saved on your device.
+Kate is an Android music player for supported links and audio saved on your device. Started life as a fork of Mochy Music by realidkroo (https://github.com/realidkroo/mochy-music), building on ViviMusic and Metrolist.

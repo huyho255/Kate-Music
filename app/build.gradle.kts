@@ -1,3 +1,4 @@
+// Kate build configuration — adapted from Mochy Music (https://github.com/realidkroo/mochy-music) by realidkroo (GPL-3.0).
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import com.android.build.api.dsl.ApplicationExtension
 import java.util.Properties

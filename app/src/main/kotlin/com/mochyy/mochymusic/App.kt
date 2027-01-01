@@ -1,4 +1,4 @@
-// App.kt
+// App.kt — Kate, forked app from Mochy Music by realidkroo (https://github.com/realidkroo/mochy-music), originally based on ViviMusic and Metrolist.
 
 package com.mochyy.mochymusic
 

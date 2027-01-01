@@ -50,14 +50,14 @@ trap cleanup EXIT INT TERM
 
 # builds on github actions with the real keys instead of on this mac, then pulls the apk into apk-generated/github
 gh_build() {
-    local repo="realidkroo/Mochy-Music"
+    local repo="huyho255/Kate-Music"
     if ! command -v gh > /dev/null; then
         echo "The GitHub CLI (gh) isn't installed, so there's no way to start the build."
         exit 1
     fi
     # the repo owner's login can start runs and read artifacts, whichever gh account is active
     local token
-    token=$(gh auth token --user "${MOCHY_GH_USER:-realidkroo}" 2> /dev/null) || token=""
+    token=$(gh auth token --user "${KATE_GH_USER:-huyho255}" 2> /dev/null) || token=""
     [ -n "$token" ] && export GH_TOKEN="$token"
 
     # github builds what's pushed, so say when this mac has more than that
@@ -117,9 +117,9 @@ gh_build() {
     fi
 
     if [ "$INSTALL_ON_DEVICES" = true ]; then
-        local package="com.mochy.mochymusic"
-        [ "$GH_TARGET" = "debug-arm64" ] && package="com.mochy.mochymusic.debug"
-        [ "$GH_TARGET" = "fast-arm64" ] && package="com.mochy.mochymusic.fast"
+        local package="com.huyho255.kate"
+        [ "$GH_TARGET" = "debug-arm64" ] && package="com.huyho255.kate.debug"
+        [ "$GH_TARGET" = "fast-arm64" ] && package="com.huyho255.kate.fast"
         local devices
         devices=$(adb devices | grep -v "^List" | grep -w "device" | cut -f1)
         if [ -z "$devices" ]; then
@@ -289,12 +289,13 @@ if [ "$SKIP_BUILD" = false ]; then
 
     # update beta notice
     if [ -f "$BETA_NOTICE_FILE" ]; then
-        NOTICE_TITLE="mochy build #$BUILD_ATTEMPT $VARIANT"
+        NOTICE_TITLE="kate build #$BUILD_ATTEMPT $VARIANT"
         if [ -n "$CUSTOM_DATE" ]; then
-            NOTICE_TITLE="mochy build #$BUILD_ATTEMPT $VARIANT ($CUSTOM_DATE)"
+            NOTICE_TITLE="kate build #$BUILD_ATTEMPT $VARIANT ($CUSTOM_DATE)"
         fi
         sed_in_place -e "s/text = \"Mochy DEV PREV\"/text = \"$NOTICE_TITLE\"/g" "$BETA_NOTICE_FILE"
         sed_in_place -e "s/text = \"mochy build #[0-9]* .*\"/text = \"$NOTICE_TITLE\"/g" "$BETA_NOTICE_FILE"
+        sed_in_place -e "s/text = \"kate build #[0-9]* .*\"/text = \"$NOTICE_TITLE\"/g" "$BETA_NOTICE_FILE"
         sed_in_place -e "s/text = \"[0-9]*\.[0-9]*\.[0-9]*DEV\"/text = \"$BASE_VERSION build#$BUILD_ATTEMPT\"/g" "$BETA_NOTICE_FILE"
         sed_in_place -e "s/text = \"[0-9]*\.[0-9]*\.[0-9]* build#[0-9]*\"/text = \"$BASE_VERSION build#$BUILD_ATTEMPT\"/g" "$BETA_NOTICE_FILE"
     fi
@@ -348,30 +349,30 @@ if [ "$PUBLISH_RELEASE" = true ]; then
         fi
     }
 
-    format_apk "*universal-${FLAVOR}-release.apk" "mochy-$VERSION_LABEL-universal.apk"
-    format_apk "*arm64-${FLAVOR}-release.apk" "mochy-$VERSION_LABEL-arm64-v8a.apk"
-    format_apk "*armeabi-${FLAVOR}-release.apk" "mochy-$VERSION_LABEL-armeabi-v7a.apk"
-    format_apk "*x86_64-${FLAVOR}-release.apk" "mochy-$VERSION_LABEL-x86_64.apk"
-    format_apk "*x86-${FLAVOR}-release.apk" "mochy-$VERSION_LABEL-x86.apk"
+    format_apk "*universal-${FLAVOR}-release.apk" "kate-$VERSION_LABEL-universal.apk"
+    format_apk "*arm64-${FLAVOR}-release.apk" "kate-$VERSION_LABEL-arm64-v8a.apk"
+    format_apk "*armeabi-${FLAVOR}-release.apk" "kate-$VERSION_LABEL-armeabi-v7a.apk"
+    format_apk "*x86_64-${FLAVOR}-release.apk" "kate-$VERSION_LABEL-x86_64.apk"
+    format_apk "*x86-${FLAVOR}-release.apk" "kate-$VERSION_LABEL-x86.apk"
 
     if [ -z "$CHANGELOG_TEXT" ]; then
-        CHANGELOG_TEXT="mochy $VERSION_LABEL ($BUILD_ATTEMPT)"
+        CHANGELOG_TEXT="Kate $VERSION_LABEL ($BUILD_ATTEMPT) — based on Mochy Music by realidkroo (https://github.com/realidkroo/mochy-music)"
     fi
 
     # a nightly is its own prerelease, tagged by its version, so the app's nightly channel can tell them apart
     if [ -n "$NIGHTLY_NUMBER" ]; then
         TAG="nightly-$VERSION_LABEL"
-        TITLE="Mochy $VERSION_LABEL nightly ($BUILD_ATTEMPT)"
+        TITLE="Kate $VERSION_LABEL nightly ($BUILD_ATTEMPT)"
         echo "Publishing nightly prerelease: '$TITLE'..."
         git tag -f "$TAG" main 2>/dev/null || true
         git push -f origin "$TAG" 2>/dev/null || true
         if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
-            gh release upload "$TAG" "$OUTPUT_DIR"/mochy-"$VERSION_LABEL"-*.apk --clobber
+            gh release upload "$TAG" "$OUTPUT_DIR"/kate-"$VERSION_LABEL"-*.apk --clobber
         else
-            gh release create "$TAG" "$OUTPUT_DIR"/mochy-"$VERSION_LABEL"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
+            gh release create "$TAG" "$OUTPUT_DIR"/kate-"$VERSION_LABEL"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
         fi
-        echo "Nightly published to https://github.com/realidkroo/Mochy-Music/releases/tag/$TAG"
+        echo "Nightly published to https://github.com/huyho255/Kate-Music/releases/tag/$TAG"
         PUBLISH_RELEASE=false
     fi
 fi
@@ -382,17 +383,17 @@ if [ "$PUBLISH_RELEASE" = true ]; then
     git tag -f dev main 2>/dev/null || true
     git push -f origin dev 2>/dev/null || true
 
-    TITLE="mochy $BASE_VERSION ($BUILD_ATTEMPT)"
+    TITLE="Kate $BASE_VERSION ($BUILD_ATTEMPT)"
     echo "Publishing GitHub release: '$TITLE'..."
 
     if gh release view dev >/dev/null 2>&1; then
         gh release edit dev --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
-        gh release upload dev "$OUTPUT_DIR"/mochy-"$BASE_VERSION"-*.apk --clobber
+        gh release upload dev "$OUTPUT_DIR"/kate-"$BASE_VERSION"-*.apk --clobber
     else
-        gh release create dev "$OUTPUT_DIR"/mochy-"$BASE_VERSION"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
+        gh release create dev "$OUTPUT_DIR"/kate-"$BASE_VERSION"-*.apk --title "$TITLE" --notes "$CHANGELOG_TEXT" --prerelease
     fi
 
-    echo "Release successfully published to https://github.com/realidkroo/Mochy-Music/releases/tag/dev"
+    echo "Release successfully published to https://github.com/huyho255/Kate-Music/releases/tag/dev"
 fi
 
 # install and launch
@@ -413,11 +414,11 @@ if [ "$INSTALL_ON_DEVICES" = true ]; then
     else
         DEVICES=$(adb devices | grep -v "^List" | grep -w "device" | cut -f1)
         
-        PACKAGE_NAME="com.mochy.mochymusic"
+        PACKAGE_NAME="com.huyho255.kate"
         if [ "$VARIANT" == "debug" ]; then
-            PACKAGE_NAME="com.mochy.mochymusic.debug"
+            PACKAGE_NAME="com.huyho255.kate.debug"
         elif [ "$VARIANT" == "profileable" ]; then
-            PACKAGE_NAME="com.mochy.mochymusic.profileable"
+            PACKAGE_NAME="com.huyho255.kate.profileable"
         fi
 
         if [ -z "$DEVICES" ]; then

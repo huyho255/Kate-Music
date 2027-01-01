@@ -294,7 +294,7 @@ private fun IconArt(icon: AppIcon, painter: Painter, picked: Boolean, modifier: 
             painter = painter,
             contentDescription = null,
             contentScale = ContentScale.Fit,
-            modifier = Modifier.requiredSize(TileSize * 1.5f),
+            modifier = Modifier.requiredSize(if (icon == AppIcon.Default) TileSize else TileSize * 1.5f),
         )
     }
 }

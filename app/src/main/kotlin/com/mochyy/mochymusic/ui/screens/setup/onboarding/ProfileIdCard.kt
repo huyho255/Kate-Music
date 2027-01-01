@@ -145,7 +145,7 @@ internal fun ProfileIdCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = null,
-                        tint = if (silver) ink else gold,
+                        tint = androidx.compose.ui.graphics.Color.Unspecified,
                         modifier = Modifier.size(unit * 16f),
                     )
                     Spacer(Modifier.width(unit * 8f))

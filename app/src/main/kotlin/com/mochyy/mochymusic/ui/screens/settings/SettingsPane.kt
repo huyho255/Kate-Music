@@ -138,7 +138,7 @@ fun SettingsPanePlaceholder() {
             Icon(
                 painter = painterResource(R.drawable.ic_mochy_mark),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.35f),
+                tint = androidx.compose.ui.graphics.Color.Unspecified,
                 modifier = Modifier.size(40.dp),
             )
             Text(

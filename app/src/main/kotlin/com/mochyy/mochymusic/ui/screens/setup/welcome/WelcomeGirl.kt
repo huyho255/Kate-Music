@@ -165,7 +165,7 @@ internal fun BoxScope.MochyPhoneScreen() {
         Icon(
             painter = painterResource(R.drawable.ic_mochy_mark),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.92f),
+            tint = androidx.compose.ui.graphics.Color.Unspecified,
             modifier = Modifier
                 .fillMaxWidth(0.42f)
                 .aspectRatio(128f / 139f),

@@ -545,7 +545,7 @@ private fun HomeShell() {
             Icon(
                 painter = painterResource(R.drawable.ic_mochy_mark),
                 contentDescription = stringResource(R.string.app_name),
-                tint = Color.White,
+                tint = androidx.compose.ui.graphics.Color.Unspecified,
                 modifier = Modifier
                     .launchMarkTarget()
                     .size(HomeMarkWidth, HomeMarkHeight)
@@ -1918,7 +1918,7 @@ fun HomeScreen(
                         Icon(
                             painter = painterResource(R.drawable.ic_mochy_mark),
                             contentDescription = stringResource(R.string.app_name),
-                            tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White,
+                            tint = androidx.compose.ui.graphics.Color.Unspecified,
                             modifier = Modifier
                                 .launchMarkTarget()
                                 .size(HomeMarkWidth, HomeMarkHeight)

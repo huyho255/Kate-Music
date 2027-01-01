@@ -666,7 +666,7 @@ private fun LikedSourceSeparator(source: ImportSource?, modifier: Modifier = Mod
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = androidx.compose.ui.graphics.Color.Unspecified,
                     modifier = Modifier.size(9.dp),
                 )
             }

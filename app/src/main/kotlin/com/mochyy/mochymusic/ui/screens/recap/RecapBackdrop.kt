@@ -512,7 +512,7 @@ internal fun RecapWatermark(modifier: Modifier, bottom: Dp) {
     Icon(
         painter = painterResource(R.drawable.ic_mochy_mark),
         contentDescription = null,
-        tint = Color.White.copy(alpha = 0.42f),
+        tint = androidx.compose.ui.graphics.Color.Unspecified,
         modifier = modifier
             .padding(start = 24.dp, bottom = bottom)
             .size(width = 19.dp, height = 21.dp),

@@ -279,7 +279,7 @@ class IslandLyrics(
             .put("chatInfo", JSONObject().put("picProfile", PicArt).put("title", line).put("content", songText).put("appIconPkg", context.packageName))
             .put("param_island", island)
         val pics = Bundle().apply {
-            putParcelable(PicArt, art ?: Icon.createWithResource(context, R.mipmap.ic_launcher))
+            putParcelable(PicArt, art ?: Icon.createWithResource(context, R.drawable.ic_mochy_mark))
         }
         return Bundle().apply {
             putString("miui.focus.param", JSONObject().put("param_v2", param).toString())

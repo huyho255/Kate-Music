@@ -504,7 +504,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                     if (look == null) Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = stringResource(R.string.app_name),
-                        tint = Color.White,
+                        tint = androidx.compose.ui.graphics.Color.Unspecified,
                         modifier = Modifier.size(SettingsMarkSize),
                     )
                     Text(

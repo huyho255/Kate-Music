@@ -955,7 +955,7 @@ fun ProfileScreen(navController: NavController) {
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = stringResource(R.string.app_name),
-                        tint = Color.White,
+                        tint = androidx.compose.ui.graphics.Color.Unspecified,
                         modifier = Modifier
                             .size(width = 31.dp, height = 34.dp)
                             .graphicsLayer {

@@ -245,7 +245,7 @@ private fun ColumnScope.UpdateSheetContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_mochy_mark),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = androidx.compose.ui.graphics.Color.Unspecified,
                     modifier = Modifier.size(38.dp),
                 )
             }
@@ -568,6 +568,7 @@ private fun ColumnScope.UpdateDetailContent(
         Icon(
             painter = painterResource(R.drawable.ic_mochy_mark),
             contentDescription = null,
+            tint = androidx.compose.ui.graphics.Color.Unspecified,
             modifier = Modifier.size(22.dp),
         )
         Spacer(modifier = Modifier.width(10.dp))
@@ -755,6 +756,7 @@ internal fun AppIconImage(modifier: Modifier = Modifier) {
             Icon(
                 painter = painterResource(R.drawable.ic_mochy_mark),
                 contentDescription = null,
+                tint = androidx.compose.ui.graphics.Color.Unspecified,
                 modifier = Modifier.fillMaxSize(0.6f),
             )
         }

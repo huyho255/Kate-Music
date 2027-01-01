@@ -92,7 +92,7 @@ internal fun MochyMark(color: Color, size: Float = 14f) {
         Icon(
             painter = painterResource(R.drawable.ic_mochy_mark),
             contentDescription = null,
-            tint = color,
+            tint = androidx.compose.ui.graphics.Color.Unspecified,
             modifier = Modifier.size((size + 2f).dp),
         )
         Spacer(Modifier.width(6.dp))

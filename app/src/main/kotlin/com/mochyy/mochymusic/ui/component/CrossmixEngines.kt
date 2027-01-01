@@ -59,6 +59,6 @@ internal fun CrossmixEngineIcon(engine: CrossmixEngineOption, size: Dp) {
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(size).clip(SquircleShape).background(Color.White.copy(alpha = 0.16f)),
     ) {
-        Icon(painterResource(R.drawable.ic_mochy_mark), contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
+        Icon(painterResource(R.drawable.ic_mochy_mark), contentDescription = null, tint = androidx.compose.ui.graphics.Color.Unspecified, modifier = Modifier.size(size * 0.6f))
     }
 }

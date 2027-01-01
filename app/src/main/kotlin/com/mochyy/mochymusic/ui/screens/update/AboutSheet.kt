@@ -314,7 +314,7 @@ private fun ColumnScope.AboutSheetContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_mochy_mark),
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = androidx.compose.ui.graphics.Color.Unspecified,
                         modifier = Modifier.size(38.dp),
                     )
                 }

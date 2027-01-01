@@ -185,7 +185,7 @@ private fun HeroMark(m: Mock, density: Density, seconds: () -> Float, enterAt: F
     Icon(
         painter = painterResource(R.drawable.ic_mochy_mark),
         contentDescription = null,
-        tint = Color.White.copy(alpha = 0.62f),
+        tint = androidx.compose.ui.graphics.Color.Unspecified,
         modifier = Modifier
             .placeOrigin()
             .graphicsLayer {

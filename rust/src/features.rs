@@ -20,10 +20,9 @@ pub enum Page {
     Lists,
     Lyrics,
     Eq,
-    Settings,
 }
 use Page::*;
-pub const PAGES: [Page; 4] = [Local, Online, Lists, Settings];
+pub const PAGES: [Page; 5] = [Local, Online, Lists, Lyrics, Eq];
 #[derive(Default)]
 pub struct Browser {
     pub page: Page,
@@ -195,9 +194,6 @@ impl Browser {
         std::thread::spawn(move || {
             let _ = tx.send(get(&url));
         });
-    }
-    pub fn busy(&self) -> bool {
-        self.pending.is_some()
     }
     pub fn poll(&mut self) -> bool {
         let Some(rx) = &self.pending else {

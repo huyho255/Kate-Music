@@ -74,7 +74,6 @@ private const val Ofl11Asset = "licenses/ofl-1.1.txt"
 private const val ThirdPartyNoticesAsset = "licenses/third_party_notices.txt"
 private val LicenseParagraphSplit = Regex("\\r?\\n\\r?\\n")
 
-@Immutable
 private val Licenses =
     listOf(
         LicenseEntry(

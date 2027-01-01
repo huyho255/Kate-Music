@@ -73,6 +73,13 @@ set(rust_x86 i686-linux-android)
 set(rust_x86_64 x86_64-linux-android)
 set(rust_target "${rust_${ANDROID_ABI}}")
 find_program(RUSTC rustc HINTS "$ENV{HOME}/.cargo/bin" NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+# GitHub-hosted runners provide rustup but only the host standard library.
+# Serialize installation across Gradle's independent per-ABI CMake invocations.
+if(DEFINED ENV{GITHUB_ACTIONS})
+    find_program(RUSTUP rustup HINTS "$ENV{HOME}/.cargo/bin" NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+    file(LOCK "${CMAKE_CURRENT_SOURCE_DIR}/../../../.cxx/kate-rust.lock" GUARD FILE TIMEOUT 300)
+    execute_process(COMMAND "${RUSTUP}" target add "${rust_target}" COMMAND_ERROR_IS_FATAL ANY)
+endif()
 set(audio_archive "${CMAKE_CURRENT_BINARY_DIR}/libkate_audio.a")
 add_custom_command(OUTPUT "${audio_archive}"
     COMMAND "${RUSTC}" --edition=2021 --crate-name kate_audio --crate-type staticlib

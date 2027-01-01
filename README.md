@@ -4,7 +4,7 @@ Kate is an Android music player. Open supported music links in Kate or browse an
 
 ## Install
 
-Download the APK from [Releases](https://github.com/huyho255/Kate-Music/releases).
+Sign in to GitHub and open the latest successful [Android build](https://github.com/huyho255/Kate-Music/actions/workflows/build.yml). Under **Artifacts**, download `app-universal-foss-debug`, extract the ZIP, and install the APK. Debug builds are available for seven days.
 
 ## Build
 

@@ -6,7 +6,7 @@
 
     <string name="byos_offline_badge">Chế độ ngoại tuyến cục bộ</string>
     <string name="byos_no_pack_title">Chưa cài gói nguồn</string>
-    <string name="byos_no_pack_body">Mochy chạy ngoại tuyến cục bộ cho đến khi bạn thêm gói nguồn .mochypck cho phát trực tuyến, tìm kiếm, ảnh bìa hoặc lời bài hát.</string>
+    <string name="byos_no_pack_body">Kate chạy ngoại tuyến cục bộ cho đến khi bạn thêm gói nguồn .mochypck cho phát trực tuyến, tìm kiếm, ảnh bìa hoặc lời bài hát.</string>
     <string name="byos_import_pack">Nhập .mochypck</string>
     <string name="byos_open_modules">Quản lý mô-đun &amp; gói</string>
 
@@ -14,7 +14,7 @@
     <string name="modules_pack_community">Gói cộng đồng</string>
     <string name="modules_pack_preinstalled">Cài sẵn</string>
     <string name="modules_pack_trust_title">Cài gói cộng đồng?</string>
-    <string name="modules_pack_trust_body">Tệp .mochypck này không được ký bằng khóa của Mochy. Mã của nó chạy trong hộp cát khóa chặt, tách khỏi tệp, thông tin đăng nhập và khóa của bạn, nhưng nó vẫn thấy những gì Mochy hỏi nó, như các bài hát bạn tìm. Chỉ thêm gói từ người bạn tin tưởng.</string>
+    <string name="modules_pack_trust_body">Tệp .mochypck này không được ký bằng khóa của Mochy. Mã của nó chạy trong hộp cát khóa chặt, tách khỏi tệp, thông tin đăng nhập và khóa của bạn, nhưng nó vẫn thấy những gì Kate hỏi nó, như các bài hát bạn tìm. Chỉ thêm gói từ người bạn tin tưởng.</string>
     <string name="modules_pack_fingerprint">SHA-256: %1$s</string>
     <string name="modules_pack_providers_count">Đi kèm %1$d nhà cung cấp</string>
     <string name="modules_pack_invalid">Không thể xác minh tệp .mochypck đó: %1$s</string>

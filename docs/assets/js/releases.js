@@ -1,14 +1,14 @@
-// Live GitHub release engine for Mochy Android (realidkroo/Mochy-Music) & Mochy Desktop (ryukeicii/Mochy-Desktop).
+// Live GitHub release engine for Kate Android (huyho255/Kate-Music) & Kate Desktop (ryukeicii/Mochy-Desktop).
 // Links always come from API release assets (with clean fallback to official GitHub releases if rate-limited).
 (function () {
   "use strict";
 
   var REPOS = {
     android: {
-      slug: "realidkroo/Mochy-Music",
-      url: "https://github.com/realidkroo/Mochy-Music",
-      api: "https://api.github.com/repos/realidkroo/Mochy-Music/releases?per_page=30",
-      commitsApi: "https://api.github.com/repos/realidkroo/Mochy-Music/commits/",
+      slug: "huyho255/Kate-Music",
+      url: "https://github.com/huyho255/Kate-Music",
+      api: "https://api.github.com/repos/huyho255/Kate-Music/releases?per_page=30",
+      commitsApi: "https://api.github.com/repos/huyho255/Kate-Music/commits/",
       cacheKey: "mochy_rel_android_v2"
     },
     desktop: {
@@ -21,7 +21,7 @@
   };
 
   var TTL = 60 * 60 * 1000;
-  // Mochy 10+ is the default Stable line; 8.x and earlier live under the "Old Stable" tab.
+  // Kate 10+ is the default Stable line; 8.x and earlier live under the "Old Stable" tab.
   var STABLE_MIN_MAJOR = 10;
   var LEGACY_MAJOR = 8;
   var GH_PROFILE_SRC = "(?:https?:\\/\\/)?(?:www\\.)?github\\.com\\/([A-Za-z0-9-]+)(?:\\/)?(?![A-Za-z0-9_/-])";
@@ -332,7 +332,7 @@
       var nightlyOn = state.channel === "nightly";
       var legacyOn = state.channel === "legacy";
 
-      text("dlTitle", nightlyOn ? "Mochy Nightly" : (legacyOn ? "Mochy " + LEGACY_MAJOR : "Download for Android"));
+      text("dlTitle", nightlyOn ? "Kate Nightly" : (legacyOn ? "Kate " + LEGACY_MAJOR : "Download for Android"));
 
       if (r) {
         show("dlFallbackNote", false);
@@ -363,7 +363,7 @@
           }
         }
       } else {
-        text("dlStatVer", nightlyOn ? "Nightly" : (legacyOn ? "Mochy " + LEGACY_MAJOR + " Old Stable" : "Latest"));
+        text("dlStatVer", nightlyOn ? "Nightly" : (legacyOn ? "Kate " + LEGACY_MAJOR + " Old Stable" : "Latest"));
         text("dlStatDate", loaded ? "On GitHub" : "Loading…");
         text("dlStatTotal", "-");
         text("dlTotal", loaded ? "Live stats temporarily unavailable - download directly on GitHub" : "Loading releases…");
@@ -463,7 +463,7 @@
       linux: {
         label: "Linux",
         ffmpeg: "sudo apt install ffmpeg",
-        tip: "Mochy draws with Vulkan, so make sure your Vulkan driver is installed.",
+        tip: "Kate draws with Vulkan, so make sure your Vulkan driver is installed.",
         packages: [
           { name: "Debian / Ubuntu", tag: "Recommended", primary: matchAsset(assets, /\.deb$/i) },
           { name: "Fedora", tag: ".rpm", primary: matchAsset(assets, /\.rpm$/i) },

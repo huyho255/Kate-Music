@@ -27,7 +27,7 @@
     <string name="backup_uploading">Выгрузка… %1$d%%</string>
     <string name="backup_downloading">Скачивание… %1$d%%</string>
     <string name="backup_unpacking">Распаковка… %1$d%%</string>
-    <string name="backup_restored">Восстановлено. Mochy перезапускается…</string>
+    <string name="backup_restored">Восстановлено. Kate перезапускается…</string>
     <string name="backup_done_toast">Сохранено в %1$s</string>
     <string name="backup_last_failed">Последнее автокопирование не удалось. %1$s</string>
     <string name="backup_restore_title">Восстановить из копии</string>
@@ -70,7 +70,7 @@
     </plurals>
 
     <!-- the restore sheet -->
-    <string name="backup_restore_body">Выберите копию. Ваши библиотека, статистика и настройки будут заменены данными из неё, затем Mochy перезапустится. Скачанные треки останутся на месте.</string>
+    <string name="backup_restore_body">Выберите копию. Ваши библиотека, статистика и настройки будут заменены данными из неё, затем Kate перезапустится. Скачанные треки останутся на месте.</string>
     <string name="backup_restore_loading">Поиск в вашем облаке…</string>
     <string name="backup_restore_empty">Там пока нет копий.</string>
     <string name="backup_restore_item">%1$s · %2$s</string>
@@ -79,7 +79,7 @@
 
     <!-- the webdav sheet -->
     <string name="webdav_title">Подключить сервер WebDAV</string>
-    <string name="webdav_body">Копии сохраняются в папку Mochy Backups по этому адресу. Ваш пароль остаётся на этом телефоне и никогда не попадает в резервную копию.</string>
+    <string name="webdav_body">Копии сохраняются в папку Kate Backups по этому адресу. Ваш пароль остаётся на этом телефоне и никогда не попадает в резервную копию.</string>
     <string name="webdav_address">Адрес сервера</string>
     <string name="webdav_address_hint">https://cloud.example.com/remote.php/dav/files/you/</string>
     <string name="webdav_username_hint">Имя пользователя</string>

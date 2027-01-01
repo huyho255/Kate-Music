@@ -132,10 +132,10 @@ private suspend fun checkUpdate(context: Context, channel: UpdateChannel, force:
     )
 
 /** shows the app version sheet as a PopupSheet, see docs/popup-sheet.skill.md */
-fun PopupSheetState.showUpdateSheet(updateState: UpdateState, onOpenDevSpace: (Int) -> Unit = {}) {
+fun PopupSheetState.showUpdateSheet(updateState: UpdateState) {
     val popup = this
     show(buttonBar = { SheetPrimaryButton(text = stringResource(R.string.done), onClick = popup::dismiss) }) {
-        UpdateSheetContent(initialState = updateState, popup = popup, onOpenDevSpace = onOpenDevSpace)
+        UpdateSheetContent(initialState = updateState, popup = popup)
     }
 }
 
@@ -187,7 +187,6 @@ internal fun shortVersion(version: String): String = version.substringBefore(' '
 private fun ColumnScope.UpdateSheetContent(
     initialState: UpdateState,
     popup: PopupSheetState,
-    onOpenDevSpace: (Int) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -223,7 +222,7 @@ private fun ColumnScope.UpdateSheetContent(
     Box(Modifier.fillMaxWidth()) {
         // centred just inside the sheet's top-right corner so its edge cuts the ring off, no size of its own so it never pushes content around
         VersionRing(
-            text = "MOCHY $installed",
+            text = "KATE $installed",
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .layout { measurable, constraints ->

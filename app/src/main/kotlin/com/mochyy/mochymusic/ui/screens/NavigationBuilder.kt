@@ -790,21 +790,6 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.CrossmixSettingsScreen(navController = navController)
     }
 
-    composable(
-        route = "developer_space?person={person}",
-        arguments = listOf(navArgument("person") { type = NavType.IntType; defaultValue = 0 }),
-    ) { entry ->
-        val person = entry.arguments?.getInt("person") ?: 0
-        com.mochyy.mochymusic.ui.screens.settings.devspace.DeveloperSpaceScreen(
-            navController = navController,
-            initialPage = person,
-        )
-    }
-
-    composable(com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute) {
-        com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundScreen(navController = navController)
-    }
-
     settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.storage.StorageRoute) {
         com.mochyy.mochymusic.ui.screens.settings.storage.StorageScreen(navController = navController)
     }

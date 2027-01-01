@@ -4,14 +4,14 @@
     <string name="module_adds_cover">Portadas</string>
     <string name="byos_offline_badge">Modo local sin conexión</string>
     <string name="byos_no_pack_title">Ningún paquete de fuentes instalado</string>
-    <string name="byos_no_pack_body">Mochy funciona localmente sin conexión hasta que añadas un paquete de fuentes .mochypck para streaming, búsqueda, portadas o letras.</string>
+    <string name="byos_no_pack_body">Kate funciona localmente sin conexión hasta que añadas un paquete de fuentes .mochypck para streaming, búsqueda, portadas o letras.</string>
     <string name="byos_import_pack">Importar .mochypck</string>
     <string name="byos_open_modules">Administrar módulos y paquetes</string>
     <string name="modules_pack_verified">Paquete oficial verificado</string>
     <string name="modules_pack_community">Paquete de la comunidad</string>
     <string name="modules_pack_preinstalled">Preinstalado</string>
     <string name="modules_pack_trust_title">¿Instalar paquete de la comunidad?</string>
-    <string name="modules_pack_trust_body">Este .mochypck no está firmado con la clave de Mochy. Su código se ejecuta en un entorno aislado y bloqueado, lejos de tus archivos, sesiones y claves, pero aun así ve lo que Mochy le pide, como las canciones que buscas. Añade solo paquetes de personas en las que confíes.</string>
+    <string name="modules_pack_trust_body">Este .mochypck no está firmado con la clave de Mochy. Su código se ejecuta en un entorno aislado y bloqueado, lejos de tus archivos, sesiones y claves, pero aun así ve lo que Kate le pide, como las canciones que buscas. Añade solo paquetes de personas en las que confíes.</string>
     <string name="modules_pack_providers_count">%1$d proveedores incluidos</string>
     <string name="modules_pack_invalid">No se pudo verificar ese archivo .mochypck: %1$s</string>
     <plurals name="modules_pack_brings">

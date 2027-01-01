@@ -69,7 +69,7 @@ jobs:
           if grep -q 'application-debuggable' app.txt; then exit 1; fi
           unzip -tq Kate-ARM64.apk
           unzip -l Kate-ARM64.apk | grep 'assets/dexopt/baseline.prof'
-          for lib in mochystage mochyflac mochyfx; do
+          for lib in mochystage mochyflac mochyfx katevisual; do
             unzip -p Kate-ARM64.apk "lib/arm64-v8a/lib$lib.so" > check.so
             grep -aq '/rustc/' check.so
           done

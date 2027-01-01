@@ -1162,8 +1162,12 @@ class MusicService :
             audioLab.eightD.collect(::updateEightDReverb)
         }
         observeOutputSettings()
-        dropLocalSongCopies()
-        serviceSyncEngine.syncConnectedInBackground()
+        // Cache cleanup and remote library sync do not have to compete with the first frames.
+        scope.launch {
+            com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
+            dropLocalSongCopies()
+            serviceSyncEngine.syncConnectedInBackground()
+        }
         sleepTimer = SleepTimer(scope, player)
         player.addListener(sleepTimer)
 
@@ -5245,6 +5249,7 @@ class MusicService :
 
     // independent io scope for final queue flush so service destroy cancellation never cuts off disk writes
     private val queuePersistScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val queueFingerprint = QueueFingerprint()
     private var savedQueueKey: Int? = null
     private var savedPosition = -1L
 
@@ -5255,19 +5260,23 @@ class MusicService :
             return null
         }
 
-        // gather fingerprint, metadata list, and manual indices in a single pass over the player timeline
+        // On the 30-second position tick, avoid walking an unchanged playlist on the UI thread.
         val currentIdx = player.currentMediaItemIndex
         val shuffleEnabled = player.shuffleModeEnabled
         val repeat = player.repeatMode
         val playReady = player.playWhenReady
         val vol = playerVolume.value
         val position = player.currentPosition
-        var key = java.util.Objects.hash(queueTitle, activePlaylistId, currentIdx, shuffleEnabled, repeat, playReady, vol)
+        val seed = java.util.Objects.hash(queueTitle, activePlaylistId, currentIdx, shuffleEnabled, repeat, playReady, vol)
         val automixSnapshot = automixItems.value
-        for (i in 0 until count) {
-            val item = player.getMediaItemAt(i)
-            key = 31 * key + item.mediaId.hashCode()
-            if (item.isManualQueued) key = 31 * key + 1
+        var key = queueFingerprint.get(player.currentTimeline, seed) {
+            var hash = seed
+            for (i in 0 until count) {
+                val item = player.getMediaItemAt(i)
+                hash = 31 * hash + item.mediaId.hashCode()
+                if (item.isManualQueued) hash = 31 * hash + 1
+            }
+            hash
         }
         automixSnapshot.forEach { key = 31 * key + it.mediaId.hashCode() }
 

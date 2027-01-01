@@ -85,10 +85,12 @@ add_custom_command(OUTPUT "${audio_archive}"
     COMMAND "${RUSTC}" --edition=2021 --crate-name kate_audio --crate-type staticlib
             --target "${rust_target}" -C opt-level=3 -C panic=abort -C relocation-model=pic
             "${CMAKE_CURRENT_SOURCE_DIR}/rust/lib.rs" -o "${audio_archive}"
-    DEPENDS rust/lib.rs rust/split.rs rust/tail.rs
+    DEPENDS rust/lib.rs rust/split.rs rust/tail.rs rust/visual.rs
     VERBATIM)
 add_custom_target(kate_audio DEPENDS "${audio_archive}")
-foreach(component mochystage mochyfx mochyflac)
+add_library(katevisual SHARED visual_jni.cpp)
+target_link_options(katevisual PRIVATE "-Wl,-z,max-page-size=16384")
+foreach(component mochystage mochyfx mochyflac katevisual)
     add_dependencies(${component} kate_audio)
     target_link_libraries(${component} "${audio_archive}" log dl m)
     target_link_options(${component} PRIVATE "-Wl,--exclude-libs,libkate_audio.a")

@@ -2,6 +2,7 @@
 // The JNI thread owns each opaque handle exclusively from creation to drop.
 mod split;
 mod tail;
+mod visual;
 use std::slice;
 
 // libFLAC guarantees one readable plane per channel and a separate output buffer.

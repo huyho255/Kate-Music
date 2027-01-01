@@ -1490,6 +1490,9 @@ class MainActivity : ComponentActivity() {
                                     com.mochyy.mochymusic.ui.component.BridgedBack {
                                     val backBridge = com.mochyy.mochymusic.ui.component.LocalNavBackBridge.current
                                     val swipedBack = { backBridge?.swiping == true }
+                                    val fastPages = remember(rootView, enableHighRefreshRate, config) {
+                                        enableHighRefreshRate && (rootView.display?.refreshRate ?: 60f) >= 89f
+                                    }
                                     NavHost(
                                         navController = navController,
                                         startDestination = when (tabOpenedFromShortcut ?: defaultOpenTab) {
@@ -1505,7 +1508,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageEnter(forward = currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
+                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages, forward = currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
                                             }
                                         },
 
@@ -1515,7 +1518,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageExit(forward = targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
+                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages, forward = targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
                                             }
                                         },
 
@@ -1525,7 +1528,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageEnter(forward = previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex, swiped = swipedBack())
+                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages, forward = previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex, swiped = swipedBack())
                                             }
                                         },
 
@@ -1535,7 +1538,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageExit(forward = currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex, swiped = swipedBack())
+                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages, forward = currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex, swiped = swipedBack())
                                             }
                                         },
                                         modifier = navModifier

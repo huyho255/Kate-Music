@@ -5,14 +5,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.ln
-import kotlin.math.log10
-import kotlin.math.log2
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
+import com.mochyy.mochymusic.VisualNative
 
 // the music's spectrum as it's heard for the visualizer, the clock sink hands every decoded buffer here with its timestamp and while something is drawing it the audio is cut into overlapping windows, transformed and summed into bands spaced by pitch and stamped with its place in the song, so the bars move with what's heard and not with what was decoded half a second earlier, and nothing is worked out while nobody asks
 @UnstableApi
@@ -31,23 +24,6 @@ class AudioSpectrum {
     private var filled = 0
     /** the song time of pending[0], in µs */
     private var pendingStartUs = Long.MIN_VALUE
-
-    // the transform's scratch
-    private val re = FloatArray(FftSize)
-    private val im = FloatArray(FftSize)
-    private val hann = FloatArray(FftSize) { i -> (0.5 - 0.5 * cos(2.0 * PI * i / (FftSize - 1))).toFloat() }
-    private val cosTable = FloatArray(FftSize / 2) { i -> cos(2.0 * PI * i / FftSize).toFloat() }
-    private val sinTable = FloatArray(FftSize / 2) { i -> sin(2.0 * PI * i / FftSize).toFloat() }
-    private val reversed = IntArray(FftSize).also { table ->
-        val bits = log2(FftSize.toDouble()).toInt()
-        for (i in table.indices) table[i] = Integer.reverse(i) ushr (32 - bits)
-    }
-
-    // each band's centre and edges in bins, for the sample rate in use
-    private var bandsFor = 0
-    private val bandLo = FloatArray(Bands)
-    private val bandHi = FloatArray(Bands)
-    private val bandTilt = FloatArray(Bands)
 
     // what's been worked out: a ring of frames, each a song time and its bands
     private val lock = Any()
@@ -90,7 +66,6 @@ class AudioSpectrum {
             else -> return
         }
         if (rate <= 0 || ch <= 0) return
-        if (bandsFor != rate) placeBands(rate)
 
         val startUs = presentationTimeUs - streamOffsetUs
         val frameCount = buffer.remaining() / (bytes * ch)
@@ -180,87 +155,17 @@ class AudioSpectrum {
         pendingStartUs = Long.MIN_VALUE
     }
 
-    /** bands spaced by pitch from [LowHz] up to [HighHz] (or what the rate carries), tilted so the highs count */
-    private fun placeBands(rate: Int) {
-        bandsFor = rate
-        val binHz = rate.toFloat() / FftSize
-        val high = minOf(HighHz, rate / 2f * 0.95f)
-        val ratio = (high / LowHz).toDouble()
-        for (b in 0 until Bands) {
-            val lo = LowHz * ratio.pow(b.toDouble() / Bands).toFloat()
-            val hi = LowHz * ratio.pow((b + 1.0) / Bands).toFloat()
-            bandLo[b] = lo / binHz
-            bandHi[b] = hi / binHz
-            // music falls off toward the top; a few dB an octave keeps the right of the arc alive
-            val centre = sqrt(lo * hi)
-            bandTilt[b] = 3.5f * (ln(centre / 1000f) / ln(2f))
-        }
-    }
-
     private fun analyse(centreUs: Long) {
-        for (i in 0 until FftSize) {
-            val j = reversed[i]
-            re[j] = pending[i] * hann[i]
-            im[j] = 0f
-        }
-        fft()
         // the oldest frame, out of the reader's sight while it's written over
         val frame: FloatArray
         synchronized(lock) {
             times[head] = Long.MIN_VALUE
             frame = frames[head]
         }
-        val scale = 4f / FftSize
-        for (b in 0 until Bands) {
-            val lo = bandLo[b]
-            val hi = bandHi[b]
-            var peak = 0f
-            if (hi - lo < 1f) {
-                // narrower than a bin: the level at its centre, between the bins either side
-                val x = (lo + hi) / 2f
-                val i0 = x.toInt().coerceIn(1, FftSize / 2 - 2)
-                val u = x - i0
-                peak = magnitude(i0) * (1f - u) + magnitude(i0 + 1) * u
-            } else {
-                val from = lo.toInt().coerceIn(1, FftSize / 2 - 1)
-                val to = hi.toInt().coerceIn(from, FftSize / 2 - 1)
-                for (i in from..to) peak = maxOf(peak, magnitude(i))
-            }
-            val db = 20f * log10((peak * scale).coerceAtLeast(1e-6f)) + bandTilt[b]
-            frame[b] = ((db - FloorDb) / (CeilingDb - FloorDb)).coerceIn(0f, 1f)
-        }
+        VisualNative.spectrum(pending, sampleRate, frame)
         synchronized(lock) {
             times[head] = centreUs / 1000L
             head = (head + 1) % History
-        }
-    }
-
-    private fun magnitude(i: Int): Float = sqrt(re[i] * re[i] + im[i] * im[i])
-
-    /** in place, on re/im already in bit-reversed order */
-    private fun fft() {
-        var size = 2
-        while (size <= FftSize) {
-            val half = size / 2
-            val step = FftSize / size
-            var start = 0
-            while (start < FftSize) {
-                var k = 0
-                for (j in start until start + half) {
-                    val c = cosTable[k]
-                    val s = -sinTable[k]
-                    val l = j + half
-                    val tr = re[l] * c - im[l] * s
-                    val ti = re[l] * s + im[l] * c
-                    re[l] = re[j] - tr
-                    im[l] = im[j] - ti
-                    re[j] += tr
-                    im[j] += ti
-                    k += step
-                }
-                start += size
-            }
-            size *= 2
         }
     }
 
@@ -273,8 +178,6 @@ class AudioSpectrum {
         private const val ListenWindowNs = 1_500_000_000L
         /** further than this from any frame and there's nothing to show */
         private const val StaleMs = 250L
-        private const val LowHz = 45f
-        private const val HighHz = 15_000f
         private const val FloorDb = -62f
         private const val CeilingDb = -6f
         /** how many db a band's whole 0 to 1 covers */

@@ -15,8 +15,9 @@ import androidx.compose.animation.slideOutHorizontally
 import com.mochyy.mochymusic.ui.motion.MotionGroup
 import com.mochyy.mochymusic.ui.motion.curved
 
-// about four frames, what a weak phone needs to turn both pages into the pictures that slide
+// Give the renderer about two frames to prepare the pages before the slide.
 private const val HoldNanos = 34_000_000L
+private const val FastHoldNanos = 17_000_000L
 
 // while held it already sits this far along: too little to see, but a page at exactly 0 or 1 isn't turned into a picture yet
 private const val LeadNanos = 6_000_000L
@@ -24,25 +25,38 @@ private const val LeadNanos = 6_000_000L
 private val HeldSlide by curved(MotionGroup.PAGES) { HeldSpec(MochyMotion.NavSlide) }
 private val HeldFade by curved(MotionGroup.PAGES) { HeldSpec(MochyMotion.NavFade) }
 
-private fun slide(swiped: Boolean) = if (swiped) MochyMotion.NavSlide else HeldSlide
-private fun fade(swiped: Boolean) = if (swiped) MochyMotion.NavFade else HeldFade
+private val FastSlide by curved(MotionGroup.PAGES) { HeldSpec(MochyMotion.NavSlide, FastHoldNanos) }
+private val FastFade by curved(MotionGroup.PAGES) { HeldSpec(MochyMotion.NavFade, FastHoldNanos) }
+
+private fun slide(swiped: Boolean, highRefresh: Boolean) = when {
+    swiped -> MochyMotion.NavSlide
+    highRefresh -> FastSlide
+    else -> HeldSlide
+}
+
+private fun fade(swiped: Boolean, highRefresh: Boolean) = when {
+    swiped -> MochyMotion.NavFade
+    highRefresh -> FastFade
+    else -> HeldFade
+}
 
 /** a page coming in, from the right when [forward]; [swiped] is a finger pulling it back, which can't be made to wait */
-internal fun pageEnter(forward: Boolean, swiped: Boolean = false): EnterTransition =
-    slideInHorizontally(slide(swiped)) { if (forward) it / 8 else -it / 8 } + fadeIn(fade(swiped))
+internal fun pageEnter(forward: Boolean, highRefresh: Boolean, swiped: Boolean = false): EnterTransition =
+    slideInHorizontally(slide(swiped, highRefresh)) { if (forward) it / 8 else -it / 8 } + fadeIn(fade(swiped, highRefresh))
 
 /** the page under it leaving, to the left when [forward] */
-internal fun pageExit(forward: Boolean, swiped: Boolean = false): ExitTransition =
-    slideOutHorizontally(slide(swiped)) { if (forward) -it / 8 else it / 8 } + fadeOut(fade(swiped))
+internal fun pageExit(forward: Boolean, highRefresh: Boolean, swiped: Boolean = false): ExitTransition =
+    slideOutHorizontally(slide(swiped, highRefresh)) { if (forward) -it / 8 else it / 8 } + fadeOut(fade(swiped, highRefresh))
 
 // a curve that waits for the pages to be drawn, started right away its first steps went missing in the one long frame that took and every page switch began with a jump
-private class HeldSpec<T>(private val curve: FiniteAnimationSpec<T>) : FiniteAnimationSpec<T> {
+private class HeldSpec<T>(private val curve: FiniteAnimationSpec<T>, private val hold: Long = HoldNanos) : FiniteAnimationSpec<T> {
     override fun <V : AnimationVector> vectorize(converter: TwoWayConverter<T, V>): VectorizedFiniteAnimationSpec<V> =
-        HeldVectors(curve.vectorize(converter))
+        HeldVectors(curve.vectorize(converter), hold)
 }
 
 private class HeldVectors<V : AnimationVector>(
     private val curve: VectorizedFiniteAnimationSpec<V>,
+    private val hold: Long,
 ) : VectorizedFiniteAnimationSpec<V> {
     override fun getValueFromNanos(playTimeNanos: Long, initialValue: V, targetValue: V, initialVelocity: V): V =
         curve.getValueFromNanos(along(playTimeNanos, initialVelocity), initialValue, targetValue, initialVelocity)
@@ -52,11 +66,11 @@ private class HeldVectors<V : AnimationVector>(
 
     override fun getDurationNanos(initialValue: V, targetValue: V, initialVelocity: V): Long {
         val length = curve.getDurationNanos(initialValue, targetValue, initialVelocity)
-        return if (initialVelocity.isMoving()) length else length + HoldNanos - LeadNanos
+        return if (initialVelocity.isMoving()) length else length + hold - LeadNanos
     }
 
     private fun along(playTimeNanos: Long, initialVelocity: V): Long =
-        if (initialVelocity.isMoving()) playTimeNanos else (playTimeNanos - HoldNanos).coerceAtLeast(0L) + LeadNanos
+        if (initialVelocity.isMoving()) playTimeNanos else (playTimeNanos - hold).coerceAtLeast(0L) + LeadNanos
 }
 
 // one that's already moving was turned around halfway, its pages are ready and stopping it would show

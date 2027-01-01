@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.PathParser
+import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import com.mochyy.mochymusic.utils.AppIcon
 import kotlinx.coroutines.async
@@ -143,18 +143,11 @@ private const val IconCircleRadius = 80f / 288f * 235f
 // the system splash draws an icon with no background at 288dp, masked to a 192dp circle
 private val SplashIconSize = 288.dp
 private const val SplashViewport = 235f
-private const val SplashMaskRadius = 96f / 288f * SplashViewport
-
-// ic_splash_mark and ic_mochy_mark are the same shapes; the splash one sits 58,48 further in
-private val MarkOffset = Offset(58f, 48f)
-private const val MarkViewportWidth = 128f
-private const val MarkViewportHeight = 139f
+// The 24-unit home mark is centred in the splash drawable's 40-unit viewport.
+private const val MarkViewport = SplashViewport * 24f / 40f
 
 // the splash viewport's centre: the point the flight scales around
 private val Pivot = Offset(SplashViewport / 2f, SplashViewport / 2f)
-
-// everything the marks draw, plus room for the blur, in splash units
-private val ArtBounds = RectF(44f, 36f, 204f, 200f)
 
 // the layer the blur runs on: the marks, and the anime icon's circle as it winds up
 private val LayerBounds = RectF(28f, 28f, 207f, 207f)
@@ -258,8 +251,8 @@ internal fun LaunchIntroOverlay(
     val ready by rememberUpdatedState(essentialsReady)
     val currentHold by rememberUpdatedState(hold)
     val currentSceneDue by rememberUpdatedState(sceneDue)
-    val art = remember { LaunchMarkArt() }
     val context = LocalContext.current
+    val art = remember(context) { LaunchMarkArt(context) }
     // read once for the first frame: it has to match what the splash showed
     val iconArt = remember { state.icon?.let { LaunchIconArt(context, it) } }
 
@@ -389,20 +382,18 @@ internal fun LaunchIntroOverlay(
                             native.translate(-LayerBounds.left * baseUnit, -LayerBounds.top * baseUnit)
                             native.scale(baseUnit, baseUnit)
                             iconArt.draw(native, look.iconAlpha, look.iconScale)
-                            art.draw(native, look.markAlpha, 0f, look.markScale)
+                            art.draw(native, look.markAlpha, look.markScale)
                             native.restore()
                         }
                         return@drawBehind
                     }
                     val fade = if (state.markBounds == null) 1f - smoothstep(0.55f, 1f, t) else 1f
-                    val filledAlpha = (1f - smoothstep(0.3f, 0.78f, t)) * fade
-                    val outlineAlpha = smoothstep(0.12f, 0.6f, t) * fade
                     drawIntoCanvas { canvas ->
                         val native = canvas.nativeCanvas
                         native.save()
                         native.translate(-LayerBounds.left * baseUnit, -LayerBounds.top * baseUnit)
                         native.scale(baseUnit, baseUnit)
-                        art.draw(native, filledAlpha, outlineAlpha)
+                        art.draw(native, fade)
                         native.restore()
                     }
                 }
@@ -424,10 +415,8 @@ private fun Density.placementAt(state: LaunchIntroState, size: IntSize): MarkPla
     val endOrigin: Offset
     if (target != null) {
         // the logo is an Icon: its art is fitted and centred in the logo's box
-        endUnit = min(target.width / MarkViewportWidth, target.height / MarkViewportHeight)
-        val artLeft = target.left + (target.width - MarkViewportWidth * endUnit) / 2f
-        val artTop = target.top + (target.height - MarkViewportHeight * endUnit) / 2f
-        endOrigin = Offset(artLeft, artTop) - MarkOffset * endUnit
+        endUnit = min(target.width, target.height) / MarkViewport
+        endOrigin = target.center - Pivot * endUnit
     } else {
         // nowhere to land (Home never laid out): settle smaller where it is and fade
         endUnit = startUnit * 0.6f
@@ -439,69 +428,21 @@ private fun Density.placementAt(state: LaunchIntroState, size: IntSize): MarkPla
     return MarkPlacement(origin = pivot - Pivot * unit, unit = unit)
 }
 
-/** the two marks, in the splash drawable's units, ready to draw at any scale */
-private class LaunchMarkArt {
-    private val triangle = path(
-        "M163.5 96.3493C180.167 105.972 180.167 130.028 163.5 139.651L108 171.694C91.3333 181.316 " +
-            "70.5 169.288 70.5 150.043V85.9569C70.5 66.7119 91.3333 54.6838 108 64.3063L163.5 96.3493Z"
-    )
-    // the face: the little chevron and the smile under it
-    private val face = path("M97 112L108.5 98L120 112M110.325 125C111.871 133.439 121.868 148.704 142.944 149.92")
-    private val mask = Path().apply { addCircle(Pivot.x, Pivot.y, SplashMaskRadius, Path.Direction.CW) }
-
-    // ic_splash_mark: a white shape with a dark outline and a dark face
-    private val fill = paint(android.graphics.Color.WHITE) { style = Paint.Style.FILL }
-    private val darkOutline = paint(0xFF212121.toInt()) {
-        style = Paint.Style.STROKE
-        strokeWidth = 19f
-        strokeJoin = Paint.Join.ROUND
-    }
-    private val darkFace = paint(0xFF212121.toInt()) {
-        style = Paint.Style.STROKE
-        strokeWidth = 11f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
+/** Draw the system splash artwork throughout the flight to the home logo. */
+private class LaunchMarkArt(context: Context) {
+    private val mark = ContextCompat.getDrawable(context, R.drawable.ic_splash_mark)?.mutate()?.apply {
+        setBounds(0, 0, SplashViewport.toInt(), SplashViewport.toInt())
     }
 
-    // ic_mochy_mark: the same outline and face, white, nothing filled
-    private val lightOutline = paint(android.graphics.Color.WHITE) {
-        style = Paint.Style.STROKE
-        strokeWidth = 19f
-        strokeJoin = Paint.Join.ROUND
+    fun draw(canvas: android.graphics.Canvas, opacity: Float, scale: Float = 1f) {
+        val drawable = mark ?: return
+        if (opacity <= 0.002f) return
+        canvas.save()
+        canvas.scale(scale, scale, Pivot.x, Pivot.y)
+        drawable.alpha = (opacity.coerceIn(0f, 1f) * 255f).toInt()
+        drawable.draw(canvas)
+        canvas.restore()
     }
-    private val lightFace = paint(android.graphics.Color.WHITE) {
-        style = Paint.Style.STROKE
-        strokeWidth = 11f
-        strokeCap = Paint.Cap.ROUND
-        strokeJoin = Paint.Join.ROUND
-    }
-
-    fun draw(canvas: android.graphics.Canvas, filledAlpha: Float, outlineAlpha: Float, filledScale: Float = 1f) {
-        // each mark is faded as a whole, so its overlapping strokes never show through each other
-        if (filledAlpha > 0.002f) {
-            canvas.saveLayerAlpha(LayerBounds, (filledAlpha * 255f).toInt())
-            canvas.scale(filledScale, filledScale, Pivot.x, Pivot.y)
-            canvas.clipPath(mask)
-            canvas.drawPath(triangle, fill)
-            canvas.drawPath(triangle, darkOutline)
-            canvas.drawPath(face, darkFace)
-            canvas.restore()
-        }
-        if (outlineAlpha > 0.002f) {
-            canvas.saveLayerAlpha(ArtBounds, (outlineAlpha * 255f).toInt())
-            canvas.drawPath(triangle, lightOutline)
-            canvas.drawPath(face, lightFace)
-            canvas.restore()
-        }
-    }
-
-    private fun path(data: String): Path = PathParser.createPathFromPathData(data)
-
-    private inline fun paint(color: Int, setup: Paint.() -> Unit) =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            setup()
-        }
 }
 
 /** the launcher icon as the splash drew it: its background and art through a circle, in splash units */

@@ -115,7 +115,10 @@ internal fun ProfileIdCard(
     val shape = RoundedCornerShape(24.dp)
     val bodyText = if (silver) Color(0xFF111114) else Color(0xFFE0E0E0)
     val mutedText = if (silver) Color(0xFF3A3A40) else Color(0xFF8A8A8A)
-    val cardSurface = Color(0xFF171717)
+    val cardSurface = Color(0xFF191714)
+    // Every Kate profile gets the same local styling, independent of connected services.
+    val gold = Color(0xFFFFD780)
+    val ink = Color(0xFF271B08)
 
     BoxWithConstraints(
         modifier = modifier
@@ -138,12 +141,27 @@ internal fun ProfileIdCard(
                     .fillMaxHeight()
                     .padding(start = unit * 20f, top = unit * 15f, end = unit * 10f, bottom = unit * 14f),
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_mochy_mark),
-                    contentDescription = null,
-                    tint = mutedText,
-                    modifier = Modifier.size(width = unit * 14f, height = unit * 15.5f),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_mochy_mark),
+                        contentDescription = null,
+                        tint = if (silver) ink else gold,
+                        modifier = Modifier.size(unit * 16f),
+                    )
+                    Spacer(Modifier.width(unit * 8f))
+                    Text(
+                        text = "VIP",
+                        color = if (silver) gold else ink,
+                        fontSize = (unit.value * 10f).sp,
+                        lineHeight = (unit.value * 12f).sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .background(if (silver) ink else gold, RoundedCornerShape(unit * 8f))
+                            .padding(horizontal = unit * 7f, vertical = unit * 2f),
+                    )
+                }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -235,8 +253,8 @@ internal fun ProfileIdCard(
             }
             MarqueeStrip(
                 text = "KATE",
-                color = if (silver) Color(0xFF2B2B30).copy(alpha = 0.78f) else Color(0xFFDCDCDC),
-                background = if (silver) Color.Black.copy(alpha = 0.16f) else Color(0xFF222222),
+                color = if (silver) Color(0xFF2B2B30).copy(alpha = 0.78f) else gold,
+                background = if (silver) Color.Black.copy(alpha = 0.16f) else Color(0xFF312815),
                 modifier = Modifier
                     .width(unit * 42f)
                     .fillMaxHeight(),

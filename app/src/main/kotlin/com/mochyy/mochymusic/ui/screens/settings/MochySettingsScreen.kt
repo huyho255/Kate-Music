@@ -2,24 +2,16 @@
 
 package com.mochyy.mochymusic.ui.screens.settings
 
-import com.mochyy.mochymusic.modules.browser.ModuleFeed
 import com.mochyy.mochymusic.modules.skin.SettingsFront
 import com.mochyy.mochymusic.ui.component.LookSettingsArrow
 import com.mochyy.mochymusic.ui.component.LookSettingsCard
 import com.mochyy.mochymusic.ui.component.LookSettingsRow
 import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.motion.tween
-import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleBrowserRoute
 import com.mochyy.mochymusic.ui.component.navigateToTab
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -398,14 +390,6 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                             Column(modifier = contentItemModifier.fillMaxWidth()) {
                                 RecommendedCard(recommendations = recommendations, open = open)
 
-                                if (ModuleFeed.FeedUrl.isNotBlank()) {
-                                    Spacer(modifier = Modifier.height(14.dp))
-                                    ModuleStoreCard(
-                                        onClick = { open(ModuleBrowserRoute) },
-                                        modifier = Modifier.padding(horizontal = 20.dp),
-                                    )
-                                }
-
                                 Spacer(modifier = Modifier.height(18.dp))
 
                                 Box(
@@ -487,19 +471,6 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                     selected = false,
                                     onClick = { open(com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationRoute) }
                                 )
-                                CategoryBubble(
-                                    title = stringResource(R.string.settings_modules_category),
-                                    iconRes = R.drawable.library_add,
-                                    selected = selected == "modules",
-                                    onClick = { open("modules") }
-                                )
-                                CategoryBubble(
-                                    title = stringResource(R.string.app_manager),
-                                    iconRes = R.drawable.network_node,
-                                    selected = false,
-                                    onClick = { open(com.mochyy.mochymusic.ui.screens.settings.appmanager.AppManagerRoute) }
-                                )
-                                com.mochyy.mochymusic.ui.screens.settings.modules.ModuleSettingsPages(open = open, selected = selected)
                             }
                         }
                     }

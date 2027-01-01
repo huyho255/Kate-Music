@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -161,7 +160,6 @@ private fun ProviderRow(
     onForce: () -> Unit,
     onSearch: () -> Unit,
 ) {
-    val uriHandler = LocalUriHandler.current
     val modules = service.sourceModules
     val order by modules.order.collectAsState()
     val youTubeOn by modules.youTubeEnabled.collectAsState()
@@ -226,19 +224,6 @@ private fun ProviderRow(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                // only a module that publishes its code gets the star; others say nothing rather than a dead button
-                val sourceUrl = modules.module(from.providerId)?.info?.sourceUrl
-                if (sourceUrl != null) {
-                    InfoPill(text = stringResource(R.string.pc_star_github), filled = false, onClick = { runCatching { uriHandler.openUri(sourceUrl) } })
-                }
-                // monochrome asked to be supported where people use it, so its donation page is one tap from the song
-                if (from.providerId == com.mochyy.mochymusic.module.monochrome.MonochromeModule.Id) {
-                    InfoPill(
-                        text = stringResource(R.string.monochrome_support_open),
-                        filled = false,
-                        onClick = { runCatching { uriHandler.openUri(com.mochyy.mochymusic.module.monochrome.MonochromeModule.DonateUrl) } },
-                    )
-                }
                 if (hasProviders || from.providerId != PlayingFrom.Device) {
                     InfoPill(text = stringResource(R.string.pc_info_force_change), filled = true, onClick = onForce)
                     InfoCircleIconButton(

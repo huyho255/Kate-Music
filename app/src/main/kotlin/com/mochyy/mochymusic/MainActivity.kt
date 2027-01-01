@@ -4,7 +4,6 @@ package com.mochyy.mochymusic
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -23,11 +22,8 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import com.mochyy.mochymusic.ui.component.LocalSharedTransitionScope
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -35,7 +31,6 @@ import androidx.compose.foundation.layout.areNavigationBarsVisible
 import androidx.compose.foundation.layout.areStatusBarsVisible
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,13 +39,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -99,7 +91,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -120,8 +111,6 @@ import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.app.ActivityCompat
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.util.Consumer
@@ -137,18 +126,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import coil3.compose.AsyncImage
-import coil3.imageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.request.crossfade
-import coil3.toBitmap
 import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.module.catalog.SongItem
 import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AppBarHeight
-import com.mochyy.mochymusic.constants.DarkModeKey
 import com.mochyy.mochymusic.ui.utils.defaultMotionEnter
 import com.mochyy.mochymusic.ui.utils.defaultMotionExit
 import com.mochyy.mochymusic.ui.theme.ForceDarkTheme
@@ -159,7 +141,6 @@ import com.mochyy.mochymusic.constants.GridItemSize
 import com.mochyy.mochymusic.constants.SwipeToSongKey
 import com.mochyy.mochymusic.constants.DynamicThemeKey
 import com.mochyy.mochymusic.constants.EnableHighRefreshRateKey
-import com.mochyy.mochymusic.constants.MiniPlayerBottomSpacing
 import com.mochyy.mochymusic.constants.MiniPlayerHeight
 import com.mochyy.mochymusic.constants.NavigationBarHeight
 import com.mochyy.mochymusic.constants.SlimNavBarHeight
@@ -167,10 +148,8 @@ import com.mochyy.mochymusic.constants.SlimNavBarKey
 import com.mochyy.mochymusic.constants.StopMusicOnTaskClearKey
 
 import com.mochyy.mochymusic.core.updater.getAutoUpdateCheckSetting
-import com.mochyy.mochymusic.core.updater.isNewerVersion
 import com.mochyy.mochymusic.core.updater.saveUpdateAvailableState
 import com.mochyy.mochymusic.core.updater.getUpdateNotificationsSetting
-import android.util.Log
 import androidx.compose.ui.platform.LocalContext
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.glassRoot
@@ -202,12 +181,10 @@ import com.mochyy.mochymusic.ui.screens.Screens
 import com.mochyy.mochymusic.ui.screens.search.requestSearchFocus
 import com.mochyy.mochymusic.ui.screens.search.searchRoute
 import com.mochyy.mochymusic.ui.screens.navigationBuilder
-import com.mochyy.mochymusic.ui.screens.DarkMode
 import com.mochyy.mochymusic.ui.screens.NavigationTab
 import com.mochyy.mochymusic.ui.theme.ColorSaver
 import com.mochyy.mochymusic.ui.theme.DefaultThemeColor
 import com.mochyy.mochymusic.ui.theme.MochyTheme
-import com.mochyy.mochymusic.ui.theme.extractThemeColor
 import com.mochyy.mochymusic.ui.utils.appBarScrollBehavior
 import com.mochyy.mochymusic.ui.utils.resetHeightOffset
 import com.mochyy.mochymusic.ui.utils.handOffToLaunchIntro
@@ -290,12 +267,6 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var sharedPlaylists: dagger.Lazy<com.mochyy.mochymusic.social.SharedPlaylists>
-
-    @Inject
-    lateinit var essentialPacks: dagger.Lazy<com.mochyy.mochymusic.modules.EssentialPacks>
-
-    @Inject
-    lateinit var specialPacks: dagger.Lazy<com.mochyy.mochymusic.modules.special.SpecialPacks>
 
     // made only when first used, so a phone with nothing paired never builds it on the way in
     @Inject
@@ -924,7 +895,6 @@ class MainActivity : ComponentActivity() {
                 val swipeToSong by rememberPreference(SwipeToSongKey, false)
 
                 val setupCompleted by rememberPreference(com.mochyy.mochymusic.constants.SetupCompletedKey, false)
-                val modulePackPrompted by rememberPreference(com.mochyy.mochymusic.constants.ModulePackPromptedKey, false)
                 var forceShowSetup by remember { mutableStateOf(false) }
                 // seeded once per process since a restored backup can say setup is done on an install that never showed the wizard, kept as state so finishing the wizard dismisses it right away
                 var onboardedHere by remember { mutableStateOf(hasOnboardedOnThisInstall(context)) }
@@ -934,38 +904,6 @@ class MainActivity : ComponentActivity() {
                 val profileQuickPopup = remember { com.mochyy.mochymusic.ui.screens.profiles.ProfileQuickPopupController() }
                 // a restore from setup restarts mochy with setup already marked done, so setup comes back once for the tutorial and the card
                 var finishingSetup by remember { mutableStateOf(com.mochyy.mochymusic.viewmodels.OnboardingViewModel.isResumingAfterRestore(context)) }
-                var showModulePackPrompt by remember { mutableStateOf(false) }
-                // a pack offered for a few days is asked about before the app shows, but never on top of setup
-                val specialOffer = remember { com.mochyy.mochymusic.ui.launch.SpecialOfferState(asks = introRequested) }
-                val packOpening = remember { com.mochyy.mochymusic.ui.launch.PackOpeningState() }
-                LaunchedEffect(Unit) {
-                    if (introRequested) specialOffer.decide(if (setupCompleted && onboardedHere && !finishingSetup) specialPacks.get().due() else null)
-                    com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
-                    delay(6_000L)
-                    specialPacks.get().refresh()
-                }
-
-                // Existing users updating to BYOS without any modulepack installed are sent once to the modulepack picker
-                LaunchedEffect(setupCompleted, onboardedHere, modulePackPrompted) {
-                    if (!setupCompleted || !onboardedHere || modulePackPrompted) {
-                        showModulePackPrompt = false
-                        return@LaunchedEffect
-                    }
-                    if (essentialPacks.get().hasAnyPack()) {
-                        dataStore.updateData { prefs ->
-                            prefs.toMutablePreferences().apply {
-                                set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
-                            }
-                        }
-                        showModulePackPrompt = false
-                    } else {
-                        com.mochyy.mochymusic.ui.launch.LaunchGate.awaitIntro()
-                        delay(120)
-                        showModulePackPrompt = true
-                    }
-                }
-
-
                 val chromeScrollCollapse = remember { com.mochyy.mochymusic.ui.component.ChromeScrollCollapseState() }
                 val barStripPx by rememberUpdatedState(with(density) { (bottomInset + navPadding).toPx() })
                 val barStrip = remember { { barStripPx } }
@@ -1045,27 +983,12 @@ class MainActivity : ComponentActivity() {
                             navController.navigate("developer_space?person=$personIndex")
                         },
                     )
-                    com.mochyy.mochymusic.ui.screens.donate.DonatePromptScheduler(
-                        enabled = setupCompleted && onboardedHere && !forceShowSetup && !finishingSetup && !showModulePackPrompt,
-                    )
                         SetupWizardContainer(
-                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup || showModulePackPrompt,
-                            modulePackOnly = showModulePackPrompt && setupCompleted && onboardedHere && !forceShowSetup && !finishingSetup,
-                            onModulePackDone = {
-                                showModulePackPrompt = false
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    dataStore.updateData { prefs ->
-                                        prefs.toMutablePreferences().apply {
-                                            set(com.mochyy.mochymusic.constants.ModulePackPromptedKey, true)
-                                        }
-                                    }
-                                }
-                            },
+                            isVisible = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup,
                             onSetupCompleted = { username, uri ->
                                 markOnboardedOnThisInstall(context)
                                 onboardedHere = true
                                 finishingSetup = false
-                                showModulePackPrompt = false
                                 coroutineScope.launch(Dispatchers.IO) {
                                     val savedUriStr = uri?.let { com.mochyy.mochymusic.ui.screens.profile.ProfileStore.copyPhoto(context, it) }.orEmpty()
 
@@ -1667,7 +1590,7 @@ class MainActivity : ComponentActivity() {
 
                     // rain, snow and the like, in front of the app and out of the way of anything that opens
                     com.mochyy.mochymusic.ui.utils.OwnScope {
-                        val inSetup = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup || showModulePackPrompt
+                        val inSetup = !setupCompleted || !onboardedHere || forceShowSetup || finishingSetup
                         com.mochyy.mochymusic.ui.overlay.OverlayHost(
                             sheet = playerBottomSheetState,
                             miniPill = miniPill,
@@ -1676,8 +1599,8 @@ class MainActivity : ComponentActivity() {
                             chrome = chromeScrollCollapse.takeIf { wideBar == null },
                             topBarBottom = AppBarHeight + with(density) { windowsInsets.getTop(density).toDp() },
                             quiet = {
-                                inSetup || choosingProfile || specialOffer.holds || popupStates.any { it.isVisible } ||
-                                    (!launchIntro.done && !packOpening.showing)
+                                inSetup || choosingProfile || popupStates.any { it.isVisible } ||
+                                    !launchIntro.done
                             },
                             launching = { !launchIntro.done },
                         )
@@ -1695,9 +1618,6 @@ class MainActivity : ComponentActivity() {
                     com.mochyy.mochymusic.ui.player.share.song.SongShareHost()
 
                     HomeUpdatePrompt(navController = navController)
-
-                    // monochrome's ask for support, once on a day it played fifteen songs, never over the open player
-                    com.mochyy.mochymusic.ui.screens.settings.modules.MonochromeSupportPrompt(playerOpen = { playerBottomSheetState.progress > 0.2f })
 
                     // holding the id card on the Mochy page opens this, the card flies into it
                     com.mochyy.mochymusic.ui.screens.profiles.ProfileSheetHost(profileSheet)
@@ -1735,19 +1655,13 @@ class MainActivity : ComponentActivity() {
                         LaunchIntroOverlay(
                             state = launchIntro,
                             animationPreload = animationPreload,
-                            essentialsReady = playerConnection != null && themeSettled && !choosingProfile && !specialOffer.holds,
-                            hold = choosingProfile || specialOffer.holds,
-                            scene = packOpening,
-                            sceneDue = { specialOffer.fresh || com.mochyy.mochymusic.ui.launch.PackOpening.due(context) },
+                            essentialsReady = playerConnection != null && themeSettled && !choosingProfile,
+                            hold = choosingProfile,
                         )
                     }
 
                     com.mochyy.mochymusic.ui.launch.KeepLookStartupArmed()
-                    com.mochyy.mochymusic.ui.launch.LookStartupOverlay(plays = lookStartup, hold = choosingProfile || specialOffer.holds)
-                    com.mochyy.mochymusic.ui.launch.KeepPackOpening()
-
-                    // whoever is listening is picked first, then the offer comes up over the mark and it flies once it's answered
-                    if (!choosingProfile) com.mochyy.mochymusic.ui.launch.SpecialOffer(specialOffer) { specialPacks.get() }
+                    com.mochyy.mochymusic.ui.launch.LookStartupOverlay(plays = lookStartup, hold = choosingProfile)
 
                     // over the intro's mark, which holds still until someone's picked and then flies as usual
                     if (choosingProfile) {

@@ -6,20 +6,13 @@ import com.mochyy.mochymusic.ui.component.BarGlass
 import com.mochyy.mochymusic.ui.component.BlurEffectCache
 import com.mochyy.mochymusic.ui.component.rememberDeviceTilt
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -33,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,7 +45,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -68,7 +59,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -78,9 +68,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Outline
@@ -92,7 +80,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -105,7 +92,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -115,7 +101,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.unit.sp
@@ -125,9 +110,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.mochyy.mochymusic.BuildConfig
 import com.mochyy.mochymusic.LocalAppContentObscured
 import com.mochyy.mochymusic.LocalDatabase
 import com.mochyy.mochymusic.R
@@ -136,7 +119,6 @@ import com.mochyy.mochymusic.constants.ProfileCardNumberKey
 import com.mochyy.mochymusic.constants.ProfileJoinedEpochDayKey
 import com.mochyy.mochymusic.constants.ProfilePicUriKey
 import com.mochyy.mochymusic.constants.UsernameKey
-import com.mochyy.mochymusic.modules.browser.ModuleFeed
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.HomeContentInset
 import com.mochyy.mochymusic.ui.component.LocalZoomOutOverlayState
@@ -144,7 +126,6 @@ import com.mochyy.mochymusic.ui.component.damageBoundary
 import com.mochyy.mochymusic.ui.component.glassRoot
 import com.mochyy.mochymusic.ui.motion.spring
 import com.mochyy.mochymusic.ui.motion.tween
-import com.mochyy.mochymusic.ui.screens.donate.showSupportSheet
 import com.mochyy.mochymusic.ui.screens.profile.ProfileMorphHost
 import com.mochyy.mochymusic.ui.screens.profile.rememberProfileMorphState
 import com.mochyy.mochymusic.ui.screens.profiles.CardLook
@@ -173,25 +154,14 @@ import com.mochyy.mochymusic.ui.screens.recap.recapBarcodeCaption
 import com.mochyy.mochymusic.ui.screens.recap.recapBarcodePayload
 import com.mochyy.mochymusic.ui.screens.recap.recapDots
 import com.mochyy.mochymusic.ui.screens.recap.rememberRecapTime
-import com.mochyy.mochymusic.core.updater.DiscordUrl
-import com.mochyy.mochymusic.ui.screens.settings.devspace.DevAvatar
-import com.mochyy.mochymusic.ui.screens.settings.devspace.DevPeople
-import com.mochyy.mochymusic.ui.screens.settings.devspace.DevPlaygroundRoute
-import com.mochyy.mochymusic.ui.screens.settings.devspace.openDevUrl
-import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleBrowserRoute
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.IdCardAspect
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfileIdCard
-import com.mochyy.mochymusic.ui.screens.social.SocialRoutes
-import com.mochyy.mochymusic.ui.screens.update.rememberUpdateState
 import com.mochyy.mochymusic.ui.screens.update.showAboutSheet
-import com.mochyy.mochymusic.ui.screens.update.showUpdateSheet
-import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
 import com.mochyy.mochymusic.ui.utils.stableSystemBars
 import com.mochyy.mochymusic.utils.rememberPreference
-import com.mochyy.mochymusic.viewmodels.UserProfileViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
@@ -199,13 +169,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 import com.mochyy.mochymusic.ui.component.RemoteFocus
-import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 
 private object MochyGreeting {
     private fun pick() = listOf(
@@ -254,7 +222,6 @@ fun ProfileScreen(navController: NavController) {
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val zoomOutState = LocalZoomOutOverlayState.current
-    val updateState by rememberUpdateState()
     val obscured = LocalAppContentObscured.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
     val statusBarTop = WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding()
@@ -896,13 +863,6 @@ fun ProfileScreen(navController: NavController) {
                             Spacer(Modifier.height(26.dp))
                         }
 
-                        val openDevSpace: (Int) -> Unit = remember(zoomOutState, navController) {
-                            { personIndex ->
-                                zoomOutState.dismissAll()
-                                navController.navigate("developer_space?person=$personIndex")
-                            }
-                        }
-                        val hasUpdate = updateState is com.mochyy.mochymusic.core.updater.UpdateState.Available
 
                         SectionHeading(stringResource(R.string.profile_section_what_to_do))
                         Row(
@@ -923,16 +883,6 @@ fun ProfileScreen(navController: NavController) {
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        MascotBannerCard(
-                            mascotRes = R.drawable.mochy_box,
-                            title = stringResource(R.string.profile_module_store),
-                            onClick = {
-                                navController.navigate(
-                                    if (ModuleFeed.FeedUrl.isNotBlank()) ModuleBrowserRoute else "modules",
-                                )
-                            },
-                        )
-
                         val menuState = com.mochyy.mochymusic.ui.component.LocalMenuState.current
                         val rewrapCard = com.mochyy.mochymusic.ui.component.rememberRewrapHero()
 
@@ -945,36 +895,11 @@ fun ProfileScreen(navController: NavController) {
                             )
                             Spacer(Modifier.height(12.dp))
                         }
-                        VersionCard(
-                            hasUpdate = hasUpdate,
-                            onCardClick = { zoomOutState.showUpdateSheet(updateState, onOpenDevSpace = openDevSpace) },
+                        ActionTile(
+                            iconRes = R.drawable.info,
+                            label = stringResource(R.string.about_app),
+                            onClick = { zoomOutState.showAboutSheet() },
                         )
-                        Spacer(Modifier.height(12.dp))
-                        DeveloperCard(onClick = { zoomOutState.showAboutSheet(onOpenDevSpace = openDevSpace) })
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            SupportTile(
-                                onClick = { zoomOutState.showSupportSheet() },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PlaygroundTile(
-                                onClick = { navController.navigate(DevPlaygroundRoute) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        MascotBannerCard(
-                            mascotRes = R.drawable.mochy_discord,
-                            eyebrow = stringResource(R.string.profile_join_bar_eyebrow),
-                            title = stringResource(R.string.profile_join_bar_title),
-                            contentDescription = stringResource(R.string.profile_discord_cd),
-                            onClick = { context.openDevUrl(DiscordUrl) },
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        SocialsTile(onClick = { navController.navigate(SocialRoutes.Socials) })
                         Spacer(Modifier.height(180.dp))
                     }
                     },
@@ -1192,8 +1117,6 @@ private val MonoSmall = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 
 internal fun figureSp(dp: Float): TextUnit = with(LocalDensity.current) { dp.dp.toSp() }
 
 /** How much the cards' figures grow or shrink from the design's 360dp-wide phone, by the width they actually get. */
-private fun widthScale(cardWidthDp: Float): Float = (cardWidthDp / 320f).coerceIn(0.72f, 1.2f)
-
 /** Lightweight draw-phase tactile press scale so every card responds crisply without relayout or recomposition churn. */
 @Composable
 private fun Modifier.tactilePressScale(interactionSource: MutableInteractionSource): Modifier {
@@ -1264,489 +1187,4 @@ private fun ActionTile(
             overflow = TextOverflow.Ellipsis,
         )
     }
-}
-
-@Composable
-private fun MascotBannerCard(
-    mascotRes: Int,
-    title: String,
-    onClick: () -> Unit,
-    eyebrow: String? = null,
-    contentDescription: String? = null,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(94.dp)
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(start = 16.dp, end = 20.dp),
-    ) {
-        Image(
-            painter = rememberResourcePainter(mascotRes),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .align(Alignment.Bottom)
-                .padding(top = 8.dp)
-                .fillMaxHeight()
-                .width(86.dp),
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            if (eyebrow != null) {
-                Text(
-                    text = eyebrow,
-                    style = TextStyle(
-                        fontFamily = InterFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 12.sp,
-                        letterSpacing = (-0.2).sp,
-                        color = Color(0xFF8E8E8E),
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-            }
-            Text(
-                text = title,
-                style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    lineHeight = 25.sp,
-                    letterSpacing = (-0.6).sp,
-                    color = Color.White,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-private data class VersionDisplay(
-    val major: String,
-    val headline: String,
-    val semver: String,
-)
-
-private fun parseVersionDisplay(raw: String): VersionDisplay {
-    val token = raw.substringBefore(' ').trim().ifEmpty { "10.0.0" }
-    val numeric = token.substringBefore('-')
-    // Front label uses only the single major integer (10, 11, 12...) plus release channel (Beta while in beta)
-    val major = numeric.substringBefore('.').ifBlank { token }
-    val channelRaw = token.substringAfter('-', "").trim().ifEmpty {
-        when {
-            raw.contains("alpha", ignoreCase = true) -> "Alpha"
-            raw.contains("rc", ignoreCase = true) -> "RC"
-            else -> "Beta"
-        }
-    }
-    val channel = channelRaw.replaceFirstChar { it.uppercase() }
-    return VersionDisplay(major = major, headline = "$major $channel", semver = numeric)
-}
-
-@Composable
-private fun VersionCard(
-    hasUpdate: Boolean,
-    onCardClick: () -> Unit,
-) {
-    val version = remember { parseVersionDisplay(BuildConfig.VERSION_NAME) }
-    val interaction = remember { MutableInteractionSource() }
-    val watermarkMeasurer = rememberTextMeasurer()
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onCardClick)
-            .clipToBounds(),
-    ) {
-        val k = widthScale(maxWidth.value)
-        val watermarkSizeSp = figureSp(186f * k)
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawWithCache {
-                    // Unbounded giant major-version watermark sliced cleanly by the right & bottom card edges
-                    val layout = watermarkMeasurer.measure(
-                        text = version.major,
-                        style = TextStyle(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.Black,
-                            fontSize = watermarkSizeSp,
-                            letterSpacing = (-10f * k).sp,
-                            color = Color.White.copy(alpha = 0.055f),
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                        softWrap = false,
-                        maxLines = 1,
-                    )
-                    // Start the first digit just past "/x.y.z" so the trailing digit is cut off cleanly on the right
-                    val x = size.width * 0.56f
-                    // Place cap top just beneath the "version" row so the bottom clips cleanly past the card floor
-                    val y = size.height * 0.22f - layout.size.height * 0.15f
-                    onDrawBehind {
-                        drawText(layout, topLeft = Offset(x, y))
-                    }
-                }
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_mochy_mark),
-                        contentDescription = null,
-                        tint = Color(0xFFA0A0A0),
-                        modifier = Modifier.size(width = 16.dp, height = 17.5.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.profile_version_label),
-                        style = TextStyle(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            letterSpacing = (-0.2).sp,
-                            color = Color(0xFFA0A0A0),
-                        ),
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = version.headline,
-                        style = TextStyle(
-                            fontFamily = InterFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = figureSp(44f * k),
-                            lineHeight = figureSp(44f * k),
-                            letterSpacing = (-1.9).sp,
-                            color = Color.White,
-                            platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "/${version.semver}",
-                        style = TextStyle(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = figureSp(12.5f * k),
-                            letterSpacing = 0.4.sp,
-                            color = Color(0xFFB0B0B0),
-                        ),
-                        maxLines = 1,
-                        softWrap = false,
-                        modifier = Modifier.alignByBaseline(),
-                    )
-                }
-            }
-            AnimatedVisibility(
-                visible = hasUpdate,
-                enter = scaleIn(
-                    animationSpec = spring(dampingRatio = 0.45f, stiffness = 420f),
-                    initialScale = 0.35f,
-                ) + fadeIn(tween(durationMillis = 160)),
-                exit = scaleOut(
-                    animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
-                    targetScale = 0.35f,
-                ) + fadeOut(tween(durationMillis = 120)),
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = 3.dp),
-            ) {
-                UpdatePill(onClick = onCardClick)
-            }
-        }
-    }
-}
-
-@Composable
-private fun UpdatePill(onClick: () -> Unit) {
-    val pillBg = Color(0xFF1F4D2A)
-    val pillFg = Color(0xFF6EF087)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(pillBg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.arrow_downward),
-            contentDescription = null,
-            tint = pillFg,
-            modifier = Modifier.size(13.dp),
-        )
-        Text(
-            text = stringResource(R.string.profile_capsule_update),
-            style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 12.5.sp,
-                color = pillFg,
-            ),
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
-@Composable
-private fun DeveloperCard(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val spreadState = animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
-        label = "devCardSpread",
-    )
-    val face = 30.dp
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        // room for every face at rest, 42% of a face apart; pressed they fan out smoothly
-        Box(Modifier.size(width = face + face * 0.42f * (DevPeople.size - 1), height = face)) {
-            DevPeople.forEachIndexed { i, person ->
-                DevAvatar(
-                    person,
-                    Modifier
-                        .size(face)
-                        .graphicsLayer { translationX = i * face.toPx() * (0.42f + 0.32f * spreadState.value) }
-                        .border(1.5.dp, PageCard, CircleShape),
-                )
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            text = stringResource(R.string.profile_app_info_contributors),
-            style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                letterSpacing = (-0.4).sp,
-                color = Color.White,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-private fun SocialsTile(onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(94.dp)
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .drawWithCache {
-                val topStar = buildRoundedStarPath(
-                    center = Offset(size.width * 0.67f, size.height * 0.14f),
-                    outerRadius = size.height * 0.56f,
-                    innerRadius = size.height * 0.27f,
-                    rotationDeg = -18f,
-                )
-                val bottomStar = buildRoundedStarPath(
-                    center = Offset(size.width * 0.90f, size.height * 0.88f),
-                    outerRadius = size.height * 0.62f,
-                    innerRadius = size.height * 0.30f,
-                    rotationDeg = 18f,
-                )
-                onDrawBehind {
-                    drawPath(topStar, color = Color(0xFF3A3522))
-                    drawPath(bottomStar, color = Color(0xFF3A3522))
-                }
-            }
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-    ) {
-        Column(modifier = Modifier.align(Alignment.CenterStart)) {
-            Text(
-                text = stringResource(R.string.profile_socials_eyebrow),
-                style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    letterSpacing = (-0.2).sp,
-                    color = Color(0xFF9A9A9A),
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.profile_socials_title),
-                style = TextStyle(
-                    fontFamily = InterFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    lineHeight = 27.sp,
-                    letterSpacing = (-0.6).sp,
-                    color = Color.White,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SupportTile(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .height(112.dp)
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .drawWithCache {
-                val star = buildRoundedStarPath(
-                    center = Offset(size.width * 0.94f, size.height * 0.50f),
-                    outerRadius = size.height * 0.62f,
-                    innerRadius = size.height * 0.30f,
-                    rotationDeg = 12f,
-                )
-                onDrawBehind {
-                    drawPath(star, color = Color(0xFF3A3522))
-                }
-            }
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.profile_support_project),
-            style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 19.sp,
-                letterSpacing = (-0.3).sp,
-                color = Color(0xFFEAEAEA),
-            ),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
-    }
-}
-
-@Composable
-private fun PlaygroundTile(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = modifier
-            .height(112.dp)
-            .tactilePressScale(interaction)
-            .clip(ProfileCardShape)
-            .background(PageCard)
-            .drawWithCache {
-                val tri = buildRoundedPolygonPath(
-                    center = Offset(size.width * 0.88f, size.height * 0.24f),
-                    radius = size.height * 0.56f,
-                    sides = 3,
-                    rotationDeg = -22f,
-                    cornerRatio = 0.28f,
-                )
-                onDrawBehind {
-                    drawPath(tri, color = Color(0xFF282F37))
-                }
-            }
-            .clickable(interactionSource = interaction, indication = RemoteFocus, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.profile_developer_playground),
-            style = TextStyle(
-                fontFamily = InterFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                lineHeight = 19.sp,
-                letterSpacing = (-0.3).sp,
-                color = Color(0xFFEAEAEA),
-            ),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.BottomStart),
-        )
-    }
-}
-
-private fun buildRoundedStarPath(
-    center: Offset,
-    outerRadius: Float,
-    innerRadius: Float,
-    points: Int = 5,
-    rotationDeg: Float = 0f,
-    cornerRatio: Float = 0.26f,
-): Path {
-    val total = points * 2
-    val baseRad = rotationDeg * (PI / 180.0)
-    val verts = Array(total) { i ->
-        val r = if (i % 2 == 0) outerRadius else innerRadius
-        val angle = baseRad - PI / 2.0 + i * (PI / points)
-        Offset(center.x + (cos(angle) * r).toFloat(), center.y + (sin(angle) * r).toFloat())
-    }
-    return buildRoundedVertexPath(verts, cornerRatio)
-}
-
-private fun buildRoundedPolygonPath(
-    center: Offset,
-    radius: Float,
-    sides: Int,
-    rotationDeg: Float = 0f,
-    cornerRatio: Float = 0.28f,
-): Path {
-    val baseRad = rotationDeg * (PI / 180.0)
-    val verts = Array(sides) { i ->
-        val angle = baseRad - PI / 2.0 + i * (2.0 * PI / sides)
-        Offset(center.x + (cos(angle) * radius).toFloat(), center.y + (sin(angle) * radius).toFloat())
-    }
-    return buildRoundedVertexPath(verts, cornerRatio)
-}
-
-private fun buildRoundedVertexPath(verts: Array<Offset>, cornerRatio: Float): Path = Path().apply {
-    val n = verts.size
-    for (i in 0 until n) {
-        val prev = verts[(i - 1 + n) % n]
-        val curr = verts[i]
-        val next = verts[(i + 1) % n]
-        val pIn = Offset(curr.x + (prev.x - curr.x) * cornerRatio, curr.y + (prev.y - curr.y) * cornerRatio)
-        val pOut = Offset(curr.x + (next.x - curr.x) * cornerRatio, curr.y + (next.y - curr.y) * cornerRatio)
-        if (i == 0) moveTo(pIn.x, pIn.y) else lineTo(pIn.x, pIn.y)
-        quadraticTo(curr.x, curr.y, pOut.x, pOut.y)
-    }
-    close()
 }

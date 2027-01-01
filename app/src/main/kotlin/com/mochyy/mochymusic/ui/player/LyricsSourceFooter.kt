@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -46,8 +44,6 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.lyrics.EmbeddedLyrics
 import com.mochyy.mochymusic.lyrics.LyricsProviderRegistry
 import com.mochyy.mochymusic.ui.motion.spring
-import com.mochyy.mochymusic.ui.theme.CircleShape
-import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.safeOpenUri
 import com.mochyy.mochymusic.viewmodels.LyricsMenuViewModel
@@ -55,7 +51,6 @@ import com.mochyy.mochymusic.ui.component.RemoteFocus
 
 private val LabelColor = Color.White.copy(alpha = 0.55f)
 private val ValueColor = Color.White.copy(alpha = 0.38f)
-private val StarColor = Color(0xFFFFD60A)
 
 private val FooterTextStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyle(
     TextStyle(fontSize = 17.sp, letterSpacing = (-0.01).em, color = ValueColor),
@@ -67,18 +62,16 @@ private val ButtonTextStyleCache = com.mochyy.mochymusic.ui.theme.globalTextStyl
 )
 private val ButtonTextStyle: TextStyle get() = ButtonTextStyleCache.current()
 
-// the end of the lyrics page, where these lyrics came from, a button to pick another source and wehn the source is open source a button that opens its project on github to star it
+// the end of the lyrics page, where these lyrics came from, a button to pick another source
 @Composable
 internal fun LyricsSourceFooter(
     provider: String,
     onSwitchSource: (() -> Unit)?,
     modifier: Modifier = Modifier,
     rawLyrics: String? = null,
-    lines: List<com.mochyy.mochymusic.lyrics.LyricsEntry>,
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    val project = remember(provider) { LyricsProviderRegistry.getProject(provider) }
     val website = remember(provider) { LyricsProviderRegistry.getWebsite(provider) }
     // some community lyrics providers include a header credit line for song and submitter links
     val unisonCredit = remember(provider, rawLyrics) {
@@ -98,52 +91,7 @@ internal fun LyricsSourceFooter(
                 SwitchSourceButton(onClick = onSwitchSource)
             }
         }
-        val submitterName = unisonCredit?.submitterName
-        if (submitterName != null) {
-            LabeledText(
-                label = stringResource(R.string.pc_lyrics_submitted_by),
-                value = submitterName,
-                onValueClick = unisonCredit.submitterUrl?.let { url -> { uriHandler.safeOpenUri(context, url) } },
-            )
-        }
-        if (project != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LabeledText(label = project.name, value = null)
-                Spacer(modifier = Modifier.width(10.dp))
-                StarOnGitHubButton(onClick = { uriHandler.safeOpenUri(context, project.repoUrl) })
-            }
-        }
-        ReadingCredit(lines)
-    }
-}
 
-// which library the readings over the lines came from, and that they're machine made, only while readings are showing
-@Composable
-private fun ReadingCredit(lines: List<com.mochyy.mochymusic.lyrics.LyricsEntry>) {
-    val switch = remember(lines) { romanizeSwitchFor(lines) }
-    val key = switch ?: com.mochyy.mochymusic.constants.LyricsRomanizeJapaneseKey
-    val (on) = com.mochyy.mochymusic.utils.rememberPreference(key, defaultValue = com.mochyy.mochymusic.constants.defaultRomanize(key))
-    val (script) = com.mochyy.mochymusic.utils.rememberPreference(
-        com.mochyy.mochymusic.constants.LyricsReadingScriptKey,
-        defaultValue = com.mochyy.mochymusic.constants.defaultReadingScript(),
-    )
-    if (switch == null || !on) return
-    val library = when (switch) {
-        com.mochyy.mochymusic.constants.LyricsRomanizeJapaneseKey -> "Kuromoji"
-        com.mochyy.mochymusic.constants.LyricsRomanizeChineseKey -> "TinyPinyin"
-        else -> "Mochy"
-    }
-    // only japanese and chinese turn into hangul, the rest stay in latin letters
-    val inHangul = script == "hangul" && library != "Mochy"
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LabeledText(
-            label = stringResource(R.string.pc_lyrics_reading_source),
-            value = if (inHangul) stringResource(R.string.pc_lyrics_reading_in_hangul, library) else library,
-        )
-        Text(
-            text = stringResource(R.string.pc_lyrics_reading_note),
-            style = FooterTextStyle.copy(fontSize = 13.sp, lineHeight = 18.sp),
-        )
     }
 }
 
@@ -184,25 +132,6 @@ private fun SwitchSourceButton(onClick: () -> Unit) {
     ) {
         FooterIcon(Icons.Rounded.SwapVert, tint = LabelColor)
         Text(text = stringResource(R.string.pc_lyrics_switch), style = ButtonTextStyle.copy(color = LabelColor))
-    }
-}
-
-// A pill with a gold star, so it reads as something to tap rather than a link.
-@Composable
-private fun StarOnGitHubButton(onClick: () -> Unit) {
-    FooterButton(
-        onClick = onClick,
-        shape = CircleShape,
-        background = Color.White.copy(alpha = 0.12f),
-    ) {
-        Icon(
-            painter = painterResource(R.drawable.github),
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.size(15.dp),
-        )
-        Text(text = stringResource(R.string.pc_star_github), style = ButtonTextStyle.copy(color = Color.White.copy(alpha = 0.85f)))
-        FooterIcon(Icons.Rounded.Star, tint = StarColor)
     }
 }
 

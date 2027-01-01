@@ -3,7 +3,6 @@
 package com.mochyy.mochymusic.ui.screens.search
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,7 +71,6 @@ import com.mochyy.mochymusic.module.catalog.AlbumItem
 import com.mochyy.mochymusic.module.catalog.ArtistItem
 import com.mochyy.mochymusic.module.catalog.PlaylistItem
 import com.mochyy.mochymusic.module.catalog.SongItem
-import com.mochyy.mochymusic.module.catalog.WatchEndpoint
 import com.mochyy.mochymusic.module.catalog.CatalogItem
 import com.mochyy.mochymusic.module.catalog.MediaUrlParser
 import com.mochyy.mochymusic.LocalDatabase
@@ -89,7 +87,6 @@ import com.mochyy.mochymusic.playback.queues.YouTubeQueue
 import com.mochyy.mochymusic.ui.component.GlassState
 import com.mochyy.mochymusic.ui.component.RevealSeenState
 import com.mochyy.mochymusic.ui.component.rememberRevealSeenState
-import com.mochyy.mochymusic.ui.component.revealOnAppear
 import com.mochyy.mochymusic.ui.component.LocalMenuState
 import com.mochyy.mochymusic.ui.component.glassRoot
 import com.mochyy.mochymusic.ui.screens.library.openLibraryItem
@@ -102,7 +99,6 @@ import com.mochyy.mochymusic.viewmodels.SearchSuggestionViewState
 import com.mochyy.mochymusic.viewmodels.withoutLibraryRepeats
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
 /** set on the search page's entry to open its field with the keyboard up */
@@ -483,16 +479,8 @@ private fun SearchBrowseContent(
         ),
     ) {
         val list = sections
-        if (!catalogAvailable && activeServiceName == null) {
-            item(key = "byos_search_notice") {
-                com.mochyy.mochymusic.ui.screens.ByosOfflineBanner(
-                    onOpenModules = {
-                        navController.navigate(com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute)
-                    },
-                    modifier = Modifier.padding(horizontal = SearchHorizontalPadding, vertical = 16.dp),
-                )
-            }
-        } else if (list == null) {
+        if (!catalogAvailable && activeServiceName == null) return@LazyColumn
+        if (list == null) {
             item(key = "loading") {
                 Box(
                     modifier = Modifier.fillMaxWidth().height(220.dp),

@@ -64,10 +64,8 @@ import com.mochyy.mochymusic.ui.screens.setup.onboarding.CardInfo
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.CurtainSpan
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.CurtainTravel
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.DoneStep
-import com.mochyy.mochymusic.ui.screens.setup.onboarding.EssentialsPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.HelloCardStep
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ImportAskPage
-import com.mochyy.mochymusic.ui.screens.setup.onboarding.ModulePackPage
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.Onb
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.OnboardingBrowserSheet
 import com.mochyy.mochymusic.ui.screens.setup.onboarding.ProfilePage
@@ -85,7 +83,6 @@ import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.utils.AppMotion
 import com.mochyy.mochymusic.ui.utils.HighRefreshWhile
 import com.mochyy.mochymusic.utils.rememberPreference
-import com.mochyy.mochymusic.viewmodels.EssentialsViewModel
 import com.mochyy.mochymusic.viewmodels.OnboardingViewModel
 import com.mochyy.mochymusic.viewmodels.TransferStep
 import com.mochyy.mochymusic.viewmodels.TransferViewModel
@@ -101,7 +98,7 @@ private enum class Step {
     ImportAsk, Providers, ProviderSetup, WhatToSync, SyncOptions,
     WelcomeBack, Restoring,
     Profile, Hello, BlurWarning,
-    ModulePack, Essentials, TutorialEditor, TutorialGestures, TutorialMenu,
+    TutorialEditor, TutorialGestures, TutorialMenu,
     Done,
 }
 
@@ -122,14 +119,9 @@ fun SetupWizardScreen(
     onComplete: (String, Uri?) -> Unit,
     onDrag: (Float) -> Unit,
     onDragRelease: () -> Unit,
-    modulePackOnly: Boolean = false,
-    onModulePackDone: () -> Unit = {},
 ) {
     val vm: OnboardingViewModel = hiltViewModel()
-    val essentials: EssentialsViewModel = hiltViewModel()
     val scope = rememberCoroutineScope()
-    // locked for this sheet presentation so closing the sheet never flips the mode mid-slide
-    val packOnly = remember { modulePackOnly }
 
     // empty until setup knows whether it's carrying on after a restore, so the welcome never flashes first
     val history = remember { mutableStateListOf<Step>() }
@@ -157,10 +149,6 @@ fun SetupWizardScreen(
 
     LaunchedEffect(Unit) {
         vm.reset()
-        if (packOnly) {
-            history.add(Step.ModulePack)
-            return@LaunchedEffect
-        }
         if (!vm.resumingAfterRestore()) {
             history.add(Step.Welcome)
             return@LaunchedEffect
@@ -174,7 +162,7 @@ fun SetupWizardScreen(
             cardNumber = profile.cardNumber ?: vm.cardNumber,
             joinedText = vm.joinedText(profile.joinedEpochDay),
         )
-        history.add(if (essentials.hasOne()) Step.TutorialEditor else Step.ModulePack)
+        history.add(Step.TutorialEditor)
     }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
@@ -375,7 +363,7 @@ fun SetupWizardScreen(
 
     // someone who already has an essential pack (setup run again, say) goes straight on to the tutorial
     fun afterSettings(replaceCurrent: Boolean = false) {
-        scope.launch { go(if (essentials.hasOne()) Step.TutorialEditor else Step.ModulePack, replaceCurrent = replaceCurrent) }
+        go(Step.TutorialEditor, replaceCurrent = replaceCurrent)
     }
 
     // after hello: the blur warning only on a phone that struggles with it, then on to the packs
@@ -564,26 +552,6 @@ fun SetupWizardScreen(
                                 onDisableBlurChange = onDisableBlurChange,
                                 detected = vm.blur?.summary,
                                 onContinue = { afterSettings() },
-                            )
-
-                            Step.ModulePack -> ModulePackPage(
-                                onContinue = {
-                                    essentials.load()
-                                    go(Step.Essentials)
-                                },
-                                onSkip = { if (packOnly) onModulePackDone() else go(Step.TutorialEditor) },
-                            )
-
-                            Step.Essentials -> EssentialsPage(
-                                list = essentials.list,
-                                preinstalled = essentials.preinstalled.collectAsState().value,
-                                installing = essentials.installing,
-                                installed = essentials.installed,
-                                problem = essentials.problem?.let { stringResource(it) },
-                                onPick = essentials::install,
-                                onRetry = essentials::retry,
-                                onContinue = { if (packOnly) onModulePackDone() else go(Step.TutorialEditor) },
-                                onBack = ::back,
                             )
 
                             Step.TutorialEditor, Step.TutorialGestures, Step.TutorialMenu -> {

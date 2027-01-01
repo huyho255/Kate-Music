@@ -5,7 +5,6 @@ package com.mochyy.mochymusic.ui.screens.settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,17 +38,14 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -65,17 +61,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.navigation.NavBackStackEntry
 import com.mochyy.mochymusic.R
-import com.mochyy.mochymusic.modules.browser.ModuleFeed
 import com.mochyy.mochymusic.ui.component.SettingsHighlight
 import com.mochyy.mochymusic.ui.component.containerTransformSource
-import com.mochyy.mochymusic.ui.component.rememberResourcePainter
 import com.mochyy.mochymusic.ui.motion.spring
 import com.mochyy.mochymusic.ui.screens.devices.DeviceIntegrationRoute
-import com.mochyy.mochymusic.ui.screens.settings.appmanager.AppManagerRoute
 import com.mochyy.mochymusic.ui.screens.settings.integrations.IntegrationsRoute
-import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleBrowserRoute
-import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleSettingsGridPages
-import com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute
 import com.mochyy.mochymusic.ui.screens.settings.storage.StorageRoute
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.LookShapes
@@ -239,15 +229,6 @@ internal fun LazyListScope.settingsGridItems(
                 modifier = Modifier.weight(1f),
                 artwork = { NowPlayingCardArtwork() },
             )
-            SettingsGridCard(
-                title = stringResource(R.string.app_manager),
-                iconRes = R.drawable.network_node,
-                selected = selected == AppManagerRoute,
-                transformKey = if (enableExpandTransform) settingsCardTransformKey(AppManagerRoute) else null,
-                onClick = { openFromGridCard(AppManagerRoute) },
-                modifier = Modifier.weight(1f),
-                artwork = { AppManagerCardArtwork() },
-            )
         }
     }
 
@@ -295,15 +276,6 @@ internal fun LazyListScope.settingsGridItems(
                     modifier = Modifier.weight(1f),
                     artwork = { IntegrationsCardArtwork() },
                 )
-                SettingsGridCard(
-                    title = stringResource(R.string.settings_modules_category),
-                    iconRes = R.drawable.library_add,
-                    selected = selected == ModulesRoute,
-                    transformKey = if (enableExpandTransform) settingsCardTransformKey(ModulesRoute) else null,
-                    onClick = { openFromGridCard(ModulesRoute) },
-                    modifier = Modifier.weight(1f),
-                    artwork = { ModuleManagerCardArtwork() },
-                )
             }
         }
     }
@@ -324,33 +296,7 @@ internal fun LazyListScope.settingsGridItems(
                 artwork = { DeviceIntegrationCardArtwork() },
             )
 
-            if (ModuleFeed.FeedUrl.isNotBlank()) {
-                SettingsGridCard(
-                    title = stringResource(R.string.settings_module_store),
-                    iconRes = R.drawable.puzzle,
-                    selected = selected == ModuleBrowserRoute,
-                    transformKey = if (enableExpandTransform) settingsCardTransformKey(ModuleBrowserRoute) else null,
-                    onClick = { openFromGridCard(ModuleBrowserRoute) },
-                    modifier = Modifier.fillMaxWidth(),
-                    artwork = {
-                        Image(
-                            painter = rememberResourcePainter(R.drawable.mochy_discord),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 18.dp, top = 8.dp)
-                                .fillMaxHeight(),
-                        )
-                    },
-                )
-            }
 
-            ModuleSettingsGridPages(
-                open = openFromGridCard,
-                selected = selected,
-                enableExpandTransform = enableExpandTransform,
-            )
         }
     }
 
@@ -454,15 +400,6 @@ internal fun SettingsGridContent(
                     modifier = Modifier.weight(1f),
                     artwork = { NowPlayingCardArtwork() },
                 )
-                SettingsGridCard(
-                    title = stringResource(R.string.app_manager),
-                    iconRes = R.drawable.network_node,
-                    selected = selected == AppManagerRoute,
-                    transformKey = if (enableExpandTransform) settingsCardTransformKey(AppManagerRoute) else null,
-                    onClick = { openFromGridCard(AppManagerRoute) },
-                    modifier = Modifier.weight(1f),
-                    artwork = { AppManagerCardArtwork() },
-                )
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -507,15 +444,6 @@ internal fun SettingsGridContent(
                     modifier = Modifier.weight(1f),
                     artwork = { IntegrationsCardArtwork() },
                 )
-                SettingsGridCard(
-                    title = stringResource(R.string.settings_modules_category),
-                    iconRes = R.drawable.library_add,
-                    selected = selected == ModulesRoute,
-                    transformKey = if (enableExpandTransform) settingsCardTransformKey(ModulesRoute) else null,
-                    onClick = { openFromGridCard(ModulesRoute) },
-                    modifier = Modifier.weight(1f),
-                    artwork = { ModuleManagerCardArtwork() },
-                )
             }
 
             // Device integration opens as an overlay sheet, so it does not use a page container transform
@@ -529,33 +457,7 @@ internal fun SettingsGridContent(
                 artwork = { DeviceIntegrationCardArtwork() },
             )
 
-            if (ModuleFeed.FeedUrl.isNotBlank()) {
-                SettingsGridCard(
-                    title = stringResource(R.string.settings_module_store),
-                    iconRes = R.drawable.puzzle,
-                    selected = selected == ModuleBrowserRoute,
-                    transformKey = if (enableExpandTransform) settingsCardTransformKey(ModuleBrowserRoute) else null,
-                    onClick = { openFromGridCard(ModuleBrowserRoute) },
-                    modifier = Modifier.fillMaxWidth(),
-                    artwork = {
-                        Image(
-                            painter = rememberResourcePainter(R.drawable.mochy_discord),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(end = 18.dp, top = 8.dp)
-                                .fillMaxHeight(),
-                        )
-                    },
-                )
-            }
 
-            ModuleSettingsGridPages(
-                open = openFromGridCard,
-                selected = selected,
-                enableExpandTransform = enableExpandTransform,
-            )
         }
 
         // App usage

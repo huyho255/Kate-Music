@@ -2,16 +2,10 @@ package com.mochyy.mochymusic.ui.screens.setup
 
 import android.net.Uri
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,8 +36,6 @@ private const val SheetAfterIntroMillis = 120L
 fun SetupWizardContainer(
     isVisible: Boolean,
     isStacked: Boolean = false,
-    modulePackOnly: Boolean = false,
-    onModulePackDone: () -> Unit = {},
     onSetupCompleted: (String, Uri?) -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -123,8 +115,6 @@ fun SetupWizardContainer(
                     }
             ) {
                 SetupWizardScreen(
-                    modulePackOnly = modulePackOnly,
-                    onModulePackDone = onModulePackDone,
                     onComplete = onSetupCompleted,
                     onDrag = { delta ->
                         val resistance = 1f - (dragOffsetY / 2000f).coerceIn(0f, 0.8f)

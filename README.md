@@ -1,6 +1,6 @@
 # Kate
 
-Kate is a personal Android music player forked from [Mochy Music](https://github.com/realidkroo/mochy-music) by realidkroo. Open supported music links in Kate or browse and play audio stored on your device.
+Kate is a personal Android music player inspired by realidkroo’s [Mochy Music](https://github.com/realidkroo/mochy-music). Open supported music links in Kate or browse and play audio stored on your device.
 
 ## Install
 

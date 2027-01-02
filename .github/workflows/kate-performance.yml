@@ -1,6 +1,10 @@
-name: Kate ARM64 performance test
+name: Kate ARM64 release
 on:
   workflow_dispatch:
+
+concurrency:
+  group: kate-arm64-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -54,7 +58,7 @@ jobs:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           ONEDRIVE_CLIENT_ID: ${{ secrets.ONEDRIVE_CLIENT_ID }}
         run: |
-          ./gradlew assembleArm64FossProfileable --max-workers=3 --no-configuration-cache --console=plain --warning-mode summary
+          ./gradlew assembleArm64FossProfileable -PkateArm64Build="$((10000 + GITHUB_RUN_NUMBER))" --max-workers=3 --no-configuration-cache --console=plain --warning-mode summary
 
       - name: Verify package, signature, baseline profile and Rust libraries
         run: |
@@ -66,6 +70,7 @@ jobs:
           "$bt/apksigner" verify Kate-ARM64.apk
           "$bt/aapt" dump badging Kate-ARM64.apk > app.txt
           grep -F "package: name='com.huyho255.kate.profileable'" app.txt
+          grep -F "versionCode='$((10000 + GITHUB_RUN_NUMBER))'" app.txt
           if grep -q 'application-debuggable' app.txt; then exit 1; fi
           unzip -tq Kate-ARM64.apk
           unzip -l Kate-ARM64.apk | grep 'assets/dexopt/baseline.prof'
@@ -73,14 +78,12 @@ jobs:
             unzip -p Kate-ARM64.apk "lib/arm64-v8a/lib$lib.so" > check.so
             grep -aq '/rustc/' check.so
           done
-          sha256sum Kate-ARM64.apk > SHA256SUMS
+          mv Kate-ARM64.apk intermediate.apk
       - uses: actions/upload-artifact@v6
         with:
           name: kate-arm64
-          path: |
-            Kate-ARM64.apk
-            SHA256SUMS
-          retention-days: 7
+          path: intermediate.apk
+          retention-days: 1
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -90,12 +93,39 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: kate-arm64
-      - name: Publish performance test
+      # The signing job never checks out or runs project code.
+      - name: Sign ARM64 with the permanent Kate certificate
+        env:
+          KEYSTORE_B64: ${{ secrets.KATE_ARM64_KEYSTORE }}
+          KEY_PASSWORD: ${{ secrets.KATE_ARM64_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_B64:?Missing signing key}" "${KEY_PASSWORD:?Missing password}"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$key"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$bt/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias kate \
+            --ks-pass env:KEY_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out Kate-ARM64.apk intermediate.apk
+          "$bt/apksigner" verify --print-certs Kate-ARM64.apk > signer.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 8d6e75564698418b9e9720ef8ca8b0417d4ddf479ffe22bef7dd779f3b079dca' signer.txt
+          "$bt/aapt" dump badging Kate-ARM64.apk > app.txt
+          grep -F "package: name='com.huyho255.kate.profileable' versionCode='$((10000 + GITHUB_RUN_NUMBER))'" app.txt
+          grep -Fx "native-code: 'arm64-v8a'" app.txt
+          sha256sum Kate-ARM64.apk > SHA256SUMS
+
+      - name: Publish signed update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          code=$((10000 + GITHUB_RUN_NUMBER))
+          version=$(sed -n "s/^package: .* versionName='\([^']*\)'.*/\1/p" app.txt)
+          [[ "$version" == *" build#$code" ]]
           sha256sum -c SHA256SUMS
-          gh release create "kate-perf-${GITHUB_SHA:0:8}" Kate-ARM64.apk SHA256SUMS \
-            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Kate Music · ARM64 performance test' \
-            --notes 'Optimized ARM64 FOSS Profileable build. Installs separately from Debug with its own library and settings. Startup no longer waits for cover colors. Slow frame timings are available in Android logcat under KateFrames. Based on [Mochy Music by realidkroo](https://github.com/realidkroo/mochy-music).'
+          gh release create "kate-arm64-$code" Kate-ARM64.apk SHA256SUMS \
+            -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Kate Music $version · ARM64" \
+            --notes 'Optimized ARM64 build with in-app updates under About. Future builds use the same signing key. If switching from a previous performance test with a different signature, back up your data before uninstalling it. Based on [Mochy Music by realidkroo](https://github.com/realidkroo/mochy-music).'

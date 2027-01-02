@@ -24,8 +24,11 @@ const val ThreadsUrl = "https://www.threads.net/@furfurrfoxx"
 // dev spaces hides the discord row while this is blank
 const val DiscordUrl = "https://discord.gg/NTmqVphbRY"
 
+internal val kateArm64Updates = BuildConfig.BUILD_TYPE == "profileable" && BuildConfig.ARCHITECTURE == "arm64"
+private val arm64Tag = Regex("kate-arm64-([1-9][0-9]*)")
+
 private const val ReleasesApi =
-    "https://api.github.com/repos/$GithubOwner/$GithubRepo/releases?per_page=20"
+    "https://api.github.com/repos/$GithubOwner/$GithubRepo/releases?per_page=100"
 
 data class GithubRelease(
     val title: String,
@@ -129,11 +132,13 @@ private fun ParsedRelease.inChannel(channel: UpdateChannel) = channel == UpdateC
 /** The newest release on [channel], whatever is installed. */
 suspend fun getLatestRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> =
     getReleases(force).map { list ->
-        list.filter { it.inChannel(channel) && it.version.copy(buildNumber = 0) >= FirstReleaseWithThisId }.maxByOrNull { it.version }?.release
+        if (kateArm64Updates) list.maxByOrNull { it.version.buildNumber }?.release
+        else list.filter { it.inChannel(channel) && it.version.copy(buildNumber = 0) >= FirstReleaseWithThisId }.maxByOrNull { it.version }?.release
     }
 
 // what downgrade to offers or null when there's none, on release the newest release before the installed version where an older build of the same version doesn't count, on nightly the nightly before this one, and a nightly never steps down to a release since that can break the library
 suspend fun getPreviousRelease(channel: UpdateChannel, force: Boolean = false): Result<GithubRelease?> {
+    if (kateArm64Updates) return Result.success(null)
     val installed = parseFullVersion(BuildConfig.VERSION_NAME).copy(buildNumber = 0)
     return getReleases(force).map { list ->
         when {
@@ -164,7 +169,10 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
 
                 val tag = release.optString("tag_name").orEmpty()
                 val title = release.optString("name").orEmpty().ifBlank { tag }
+                val armCode = arm64Tag.matchEntire(tag)?.groupValues?.get(1)?.toIntOrNull()
+                if (kateArm64Updates != (armCode != null)) continue
                 val fullVer = parseFullVersion("$title $tag")
+                if (kateArm64Updates && (release.optBoolean("prerelease") || fullVer.buildNumber != armCode)) continue
 
                 if (fullVer.major == 0 && fullVer.minor == 0 && fullVer.patch == 0) continue
                 if (fullVer.copy(buildNumber = 0) < FirstReleaseWithThisId) continue
@@ -192,6 +200,8 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                         val url = asset.optString("browser_download_url").orEmpty()
                         val size = asset.optLong("size", 0L)
 
+                        if (kateArm64Updates && (name != "Kate-ARM64.apk" ||
+                                url != "$GithubRepoUrl/releases/download/$tag/$name" || size !in 1L..ApkVerifier.MaxApkBytes)) continue
                         if (appArch.isNotBlank() && appArch != "universal" && name.contains(appArch, ignoreCase = true)) {
                             selectedUrl = url
                             selectedName = name
@@ -208,6 +218,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
                     }
                 }
 
+                if (kateArm64Updates && selectedUrl == null) continue
                 val apkUrl = selectedUrl ?: universalUrl ?: fallbackUrl
                 val apkName = selectedName ?: universalName ?: fallbackName
                 val apkSize = when {
@@ -240,6 +251,7 @@ private suspend fun fetchReleases(): Result<List<ParsedRelease>> = withContext(D
 
 fun isNewerThanInstalled(candidateVersionText: String): Boolean {
     val candidate = parseFullVersion(candidateVersionText)
+    if (kateArm64Updates) return candidate.buildNumber > BuildConfig.VERSION_CODE
     val installed = parseFullVersion(BuildConfig.VERSION_NAME)
     return candidate > installed
 }
@@ -295,7 +307,7 @@ suspend fun downloadApk(
             temp.copyTo(target, overwrite = true)
             temp.delete()
         }
-        if (!ApkVerifier.verifyUpdateApk(context, target)) {
+        if (!ApkVerifier.verifyUpdateApk(context, target) || !isApkOf(context, target, release)) {
             target.delete()
             error(context.getString(R.string.s3_update_apk_signature_failed))
         }
@@ -318,6 +330,7 @@ fun isDownloaded(context: Context, release: GithubRelease): Boolean {
 // the apk has to say it's this release itself, or the installer says it's already installed and nothing changes
 private fun isApkOf(context: Context, apk: File, release: GithubRelease): Boolean {
     val inside = ApkVerifier.archiveVersionName(context, apk) ?: return false
+    if (kateArm64Updates) return parseFullVersion(inside) == parseFullVersion(release.version)
     return parseFullVersion(inside).copy(buildNumber = 0) == parseFullVersion("${release.title} ${release.tag}").copy(buildNumber = 0)
 }
 

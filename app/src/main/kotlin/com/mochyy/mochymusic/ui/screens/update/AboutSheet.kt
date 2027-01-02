@@ -355,6 +355,13 @@ private fun ColumnScope.AboutSheetContent(
             }
 
             Spacer(Modifier.height(18.dp))
+            if (com.mochyy.mochymusic.core.updater.kateArm64Updates) {
+                AboutCardButton(
+                    text = stringResource(R.string.update_check_for_update),
+                    onClick = { popup.showUpdateSheet(com.mochyy.mochymusic.core.updater.UpdateState.Checking) },
+                )
+                Spacer(Modifier.height(18.dp))
+            }
             SectionHeader(stringResource(R.string.about_license))
             Spacer(Modifier.height(8.dp))
             val offlineGplTitle = stringResource(R.string.about_license_offline_title)

@@ -147,6 +147,12 @@ object ApkVerifier {
             Timber.w("Update APK packageName mismatch: ${archiveInfo.packageName}")
             return false
         }
+        if (kateArm64Updates) {
+            @Suppress("DEPRECATION")
+            val code = if (Build.VERSION.SDK_INT >= 28) archiveInfo.longVersionCode else archiveInfo.versionCode.toLong()
+            if (code <= com.mochyy.mochymusic.BuildConfig.VERSION_CODE ||
+                code != parseFullVersion(archiveInfo.versionName.orEmpty()).buildNumber.toLong()) return false
+        }
         val archiveDigests = signingDigestsOf(archiveInfo)
         if (archiveDigests.isEmpty() || archiveDigests != expectedDigests) {
             Timber.w("Update APK signing certificate does not match installed app")

@@ -88,6 +88,7 @@ import com.mochyy.mochymusic.core.updater.formatBytes
 import com.mochyy.mochymusic.core.updater.getLatestRelease
 import com.mochyy.mochymusic.core.updater.getPreviousRelease
 import com.mochyy.mochymusic.core.updater.installApk
+import com.mochyy.mochymusic.core.updater.kateArm64Updates
 import com.mochyy.mochymusic.core.updater.isDownloaded
 import com.mochyy.mochymusic.core.updater.isNewerThanInstalled
 import com.mochyy.mochymusic.core.updater.parseFullVersion
@@ -180,7 +181,8 @@ private val StableGreen = Color(0xFF9CF58A)
 private const val StableLabel = "STABLE"
 
 /** "8.1.0 build#1165" -> "8.1.0", "8.0.2 (1100)" -> "8.0.2" */
-internal fun shortVersion(version: String): String = version.substringBefore(' ')
+internal fun shortVersion(version: String): String =
+    if (kateArm64Updates) "#${parseFullVersion(version).buildNumber}" else version.substringBefore(' ')
 
 /** the app version sheet: the app, the version you're on and its channel, what's newer, and what you can do about it */
 @Composable
@@ -203,7 +205,7 @@ private fun ColumnScope.UpdateSheetContent(
         getPreviousRelease(channel).onSuccess { previous = it }
     }
     // the shared copy answers instantly when the app already checked on launch, and again after a channel switch
-    LaunchedEffect(channel) { refresh(force = false) }
+    LaunchedEffect(channel) { refresh(force = kateArm64Updates) }
     val checkAgain: () -> Unit = {
         if (state !is UpdateState.Checking) {
             state = UpdateState.Checking
@@ -296,13 +298,13 @@ private fun ColumnScope.UpdateSheetContent(
                         )
                     }
                 }
-                if (channel == UpdateChannel.Release) {
+                if (!kateArm64Updates && channel == UpdateChannel.Release) {
                     ActionRow(
                         icon = R.drawable.bedtime,
                         label = stringResource(R.string.channel_switch_to_nightly),
                         onClick = { popup.showPathChangeSheet(toNightly = true) { switchTo(UpdateChannel.Nightly) } },
                     )
-                } else {
+                } else if (!kateArm64Updates) {
                     val canLeave = canLeaveNightly(latestRelease)
                     ActionRow(
                         icon = R.drawable.update,

@@ -34,8 +34,10 @@ extensions.configure<ApplicationExtension> {
         applicationId = "com.huyho255.kate"
         minSdk = 24
         targetSdk = 37
-        versionCode = 88
-        versionName = "10.6.7 build#1328"
+        val arm64Build = providers.gradleProperty("kateArm64Build").orNull?.toInt()
+        if (arm64Build != null) require(arm64Build in 10001..2100000000)
+        versionCode = arm64Build ?: 88
+        versionName = "10.6.7 build#${arm64Build ?: 1328}"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true

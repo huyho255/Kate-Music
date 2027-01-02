@@ -109,8 +109,9 @@ jobs:
           "$bt/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias kate \
             --ks-pass env:KEY_PASSWORD --key-pass env:KEY_PASSWORD \
             --out Kate-ARM64.apk intermediate.apk
-          "$bt/apksigner" verify --print-certs Kate-ARM64.apk > signer.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 8d6e75564698418b9e9720ef8ca8b0417d4ddf479ffe22bef7dd779f3b079dca' signer.txt
+          "$bt/apksigner" verify --print-certs-pem Kate-ARM64.apk > signer.pem
+          openssl x509 -in signer.pem -outform DER -out signer.der
+          echo '8d6e75564698418b9e9720ef8ca8b0417d4ddf479ffe22bef7dd779f3b079dca  signer.der' | sha256sum -c -
           "$bt/aapt" dump badging Kate-ARM64.apk > app.txt
           grep -F "package: name='com.huyho255.kate.profileable' versionCode='$((10000 + GITHUB_RUN_NUMBER))'" app.txt
           grep -Fx "native-code: 'arm64-v8a'" app.txt

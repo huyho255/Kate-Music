@@ -27,3 +27,28 @@ internal fun hyperIslandProtocol(context: android.content.Context): Int {
     cachedHyperIslandProtocol = value
     return value
 }
+
+// Some ROMs expose the protocol even on devices without an island. A missing
+// property on older builds is inconclusive, so keep the protocol fallback.
+internal fun supportsHyperIsland(context: android.content.Context): Boolean =
+    hyperIslandProtocol(context) >= 3 && islandEnabled
+
+private val islandEnabled by lazy {
+    systemProperty("persist.sys.feature.island")?.lowercase() !in setOf("false", "0", "off", "no")
+}
+
+// Xiaomi's SystemUI provider is a blocking IPC. Never call it from composition.
+// Older ROMs may not publish the provider. In that case let SystemUI enforce
+// filterWhenNoPermission instead of assuming that access has been denied.
+internal suspend fun canPostIslandLyrics(context: android.content.Context): Boolean =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return@withContext false
+        runCatching {
+            val extras = android.os.Bundle().apply { putString("package", context.packageName) }
+            context.contentResolver.call(
+                android.net.Uri.parse("content://miui.statusbar.notification.public"),
+                "canShowFocus", null, extras,
+            )?.getBoolean("canShowFocus", true)
+        }.getOrNull() != false
+    }

@@ -8,14 +8,19 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.IslandLyricsKey
+import com.mochyy.mochymusic.utils.canPostIslandLyrics
 import com.mochyy.mochymusic.utils.hasOriginIsland
-import com.mochyy.mochymusic.utils.hyperIslandProtocol
+import com.mochyy.mochymusic.utils.supportsHyperIsland
 import com.mochyy.mochymusic.utils.rememberAllowedSwitch
 import com.mochyy.mochymusic.utils.rememberPreference
+import kotlinx.coroutines.launch
 
 // live updates came with android 16; vivo's origin island reads the session's title instead, so it works on older vivo phones too
 fun islandLyricsSupported(context: Context): Boolean = Build.VERSION.SDK_INT >= 36 || hasOriginIsland(context)
@@ -24,11 +29,34 @@ fun islandLyricsSupported(context: Context): Boolean = Build.VERSION.SDK_INT >= 
 @Composable
 fun rememberIslandLyricsSwitch(): Pair<Boolean, (Boolean) -> Unit> {
     // originos keeps live updates from other apps off its island, the line goes through the music card there and needs no permission
-    // hyperos's super island is a focus notification, not a live update, so there's nothing to ask for there either
     val context = LocalContext.current
-    if (hasOriginIsland(context) || hyperIslandProtocol(context) >= 3) {
+    if (hasOriginIsland(context)) {
         val (on, setOn) = rememberPreference(IslandLyricsKey, defaultValue = false)
         return on to setOn
+    }
+    if (supportsHyperIsland(context)) {
+        val (on, setOn) = rememberPreference(IslandLyricsKey, defaultValue = false)
+        val scope = rememberCoroutineScope()
+        val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            scope.launch { setOn(canPostIslandLyrics(context)) }
+        }
+        // Ask only on an explicit tap. Xiaomi manages Focus in app notification settings.
+        val change: (Boolean) -> Unit = { enabled ->
+            if (!enabled) {
+                setOn(false)
+            } else {
+                scope.launch {
+                    if (canPostIslandLyrics(context)) {
+                        setOn(true)
+                    } else {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        runCatching { settings.launch(intent) }
+                    }
+                }
+            }
+        }
+        return on to change
     }
     return rememberAllowedSwitch(IslandLyricsKey, isAllowed = ::liveUpdatesAllowed, ask = ::askForLiveUpdates)
 }

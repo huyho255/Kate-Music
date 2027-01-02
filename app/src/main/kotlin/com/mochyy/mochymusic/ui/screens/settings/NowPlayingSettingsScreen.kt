@@ -55,7 +55,7 @@ import com.mochyy.mochymusic.ui.component.SubSettingsSearchBar
 import com.mochyy.mochymusic.ui.player.SoftLightSupported
 import com.mochyy.mochymusic.ui.player.forgetKeptCanvases
 import com.mochyy.mochymusic.ui.theme.CircleShape
-import com.mochyy.mochymusic.utils.hyperIslandProtocol
+import com.mochyy.mochymusic.utils.supportsHyperIsland
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.launch
@@ -122,7 +122,7 @@ private fun lyricsItems(): List<SettingsItem> {
     val (notificationLyrics, onNotificationLyricsChange) = rememberPreference(NotificationLyricsKey, defaultValue = false)
     val (islandLyrics, onIslandLyricsChange) = rememberIslandLyricsSwitch()
     val (islandLead, onIslandLeadChange) = rememberPreference(IslandLyricsLeadKey, defaultValue = 700)
-    val hyperIsland = hyperIslandProtocol(LocalContext.current) >= 3
+    val hyperIsland = supportsHyperIsland(LocalContext.current)
     return listOf(
         switchItem(
             key = "Translations from YouTube",

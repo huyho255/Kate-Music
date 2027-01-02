@@ -26,12 +26,16 @@ import com.mochyy.mochymusic.lyrics.LyricsEntry
 import com.mochyy.mochymusic.lyrics.LyricsUtils
 import com.mochyy.mochymusic.models.MediaMetadata
 import com.mochyy.mochymusic.ui.utils.resize
+import com.mochyy.mochymusic.utils.canPostIslandLyrics
 import com.mochyy.mochymusic.utils.dataStore
-import com.mochyy.mochymusic.utils.hyperIslandProtocol
+import com.mochyy.mochymusic.utils.supportsHyperIsland
 import com.mochyy.mochymusic.utils.requestPromotedOngoing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -66,9 +70,11 @@ class IslandLyrics(
     @Volatile
     private var leadMs = DefaultHyperLeadMs.toLong()
     // the lyric line the last sungLine looked at and the one last posted, so a new line skips the wait between pieces
+    private val pageCache = IslandPageCache()
+    private var paging = false
     private var lineIndex = -1
     private var postedLineIndex = -1
-    private val hyperIsland by lazy { hyperIslandProtocol(context) >= 3 }
+    private val hyperIsland by lazy { supportsHyperIsland(context) }
     // set when this phone's skin broke building the live update, so it stops trying instead of failing every line
     private var broken = false
 
@@ -90,7 +96,6 @@ class IslandLyrics(
             combine(wanted, screenOn) { on, screen -> on && screen }
                 .distinctUntilChanged()
                 .collectLatest { on ->
-                    isActive = on
                     if (on) follow() else hide()
                 }
         }
@@ -106,9 +111,15 @@ class IslandLyrics(
     private suspend fun follow() {
         try {
             playing.distinctUntilChangedBy { it?.id }.collectLatest { song ->
-                if (song == null) hide() else sing(song)
+                isActive = false
+                if (song == null || broken || (hyperIsland && !canPostIslandLyrics(context))) {
+                    hide()
+                } else {
+                    sing(song)
+                }
             }
         } finally {
+            isActive = false
             hide()
         }
     }
@@ -117,11 +128,23 @@ class IslandLyrics(
         // the island swaps to the new song's title at once instead of leaving the old line up while these lyrics load
         art = null
         if (shown != null) post(song, null)
-        if (hyperIsland) {
-            art = loadArt(song)
-            // the cover lands after the title went up, so the island is redrawn with it now instead of at the next line
-            shown?.takeIf { it.mediaId == song.id }?.let { post(song, it.line, force = true) }
+        // A slow artwork request must not delay the first lyric or outlive the track.
+        coroutineScope {
+            val cover = if (hyperIsland) launch {
+                val loaded = loadArt(song) ?: return@launch
+                ensureActive()
+                art = loaded
+                shown?.takeIf { it.mediaId == song.id }?.let { post(song, it.line, force = true) }
+            } else null
+            try {
+                followLines(song)
+            } finally {
+                cover?.cancel()
+            }
         }
+    }
+
+    private suspend fun followLines(song: MediaMetadata) {
         val lyrics = source.load(song)?.takeIf { it.synced }
         // with live updates turned off for mochy the post would land as a plain notification in the shade, changing every line
         // on hyperos the super island draws it from miui.focus.param, so android's live update switch doesn't gate it there
@@ -129,32 +152,58 @@ class IslandLyrics(
             hide()
             return
         }
-        while (true) {
-            val current = player()
-            // playWhenReady stays on while the next song buffers, so the island doesn't drop out and back in at every song change
-            val playingNow = current.playWhenReady && current.playbackState != Player.STATE_IDLE && current.playbackState != Player.STATE_ENDED
-            val waitMs = when {
-                // the next song is a moment from reaching this loop, so the island keeps what it says until then
-                current.currentMediaItem?.mediaId != song.id -> PlayingTickMs
-                !playingNow -> {
-                    hide()
-                    PausedTickMs
-                }
-                else -> {
-                    // hyperos takes a moment to redraw the island, so it's sent a little ahead to land on the word instead of after it
-                    val pos = current.currentPosition + if (hyperIsland) leadMs else 0L
-                    post(song, sungLine(lyrics, pos))
-                    // the wait only knows when the next line starts, so with pieces paging inside a line it wakes often enough to catch them
-                    lyrics.nextChangeInMs(pos, current.playbackParameters.speed, minMs = PlayingTickMs, maxMs = if (hyperIsland) HyperPieceTickMs else 1_500L)
-                }
+        // Sleep until the next line, but wake immediately on seek, pause or speed change.
+        val changed = Channel<Unit>(Channel.CONFLATED)
+        val listener = object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(
+                        Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED,
+                    )
+                ) changed.trySend(Unit)
             }
-            delay(waitMs)
+        }
+        var observed: Player? = null
+        try {
+            while (true) {
+                val current = player()
+                if (observed !== current) {
+                    observed?.removeListener(listener)
+                    current.addListener(listener)
+                    observed = current
+                }
+                // playWhenReady stays on while the next song buffers, so the island doesn't drop out and back in at every song change
+                val playingNow = current.playWhenReady && current.playbackState != Player.STATE_IDLE && current.playbackState != Player.STATE_ENDED
+                isActive = playingNow && current.currentMediaItem?.mediaId == song.id
+                val waitMs = when {
+                    // the next song is a moment from reaching this loop, so the island keeps what it says until then
+                    current.currentMediaItem?.mediaId != song.id -> PlayingTickMs
+                    !playingNow -> {
+                        hide()
+                        PausedTickMs
+                    }
+                    else -> {
+                        // hyperos takes a moment to redraw the island, so it's sent a little ahead to land on the word instead of after it
+                        val pos = current.currentPosition + if (hyperIsland) leadMs else 0L
+                        post(song, sungLine(lyrics, pos))
+                        // the wait only knows when the next line starts, so with pieces paging inside a line it wakes often enough to catch them
+                        lyrics.nextChangeInMs(pos, current.playbackParameters.speed, minMs = PlayingTickMs, maxMs = if (paging) HyperPieceTickMs else 1_500L)
+                    }
+                }
+                if (broken) return
+                withTimeoutOrNull(waitMs) { changed.receive() }
+            }
+        } finally {
+            observed?.removeListener(listener)
+            changed.close()
+            isActive = false
         }
     }
 
     // before the first line and in long instrumental stretches there's no line, and the island shows the song's title instead
     private fun sungLine(lyrics: CarLyricLines, positionMs: Long): String? {
         val index = lyrics.lineAt(positionMs)
+        paging = false
         lineIndex = index
         val line = lyrics.lines.getOrNull(index)?.text?.replace('\n', ' ')?.trim()
             ?.takeIf { it.isNotEmpty() && !lyrics.isBreak(index, positionMs) } ?: return null
@@ -166,8 +215,9 @@ class IslandLyrics(
         val fits = ((lineEnd - entry.time) / HyperMinGapMs).toInt().coerceAtLeast(1)
         // but never past what the island still shows whole; it shrinks the font for longer text, up to a point
         val width = maxOf(HyperPieceChars, (displayWidth(line) + fits - 1) / fits).coerceAtMost(HyperPieceMaxChars)
-        val pieces = islandPieces(line, width)
+        val pieces = pageCache.forLine(line, width)
         if (pieces.size == 1) return line
+        paging = true
         val position = positionMs + lyrics.offsetMs
         // each piece comes up when its first word is sung: by the word timing when the line has it, else by how far into the text it sits
         var offset = 0
@@ -209,8 +259,6 @@ class IslandLyrics(
         if (hyperIsland && !force && sameLine && android.os.SystemClock.elapsedRealtime() - lastPostAt < HyperMinGapMs) return
         lastPostAt = android.os.SystemClock.elapsedRealtime()
         postedLineIndex = lineIndex
-        shown = Shown(song.id, line)
-        makeChannel()
         val artists = song.artists.joinToString { it.name }
         val title = line ?: song.title
         val text = when {
@@ -219,13 +267,18 @@ class IslandLyrics(
             else -> context.getString(R.string.island_lyrics_song, song.title, artists)
         }
         // a skin missing part of the live update api would otherwise take the whole music service down with it
-        val notification = runCatching { build(title, text) }.getOrElse {
+        val notification = runCatching {
+            makeChannel()
+            build(title, text)
+        }.getOrElse {
             broken = true
             hide()
             return
         }
         // without the notification permission android throws on some phones instead of dropping it quietly
         runCatching { manager.notify(NotificationId, notification) }
+            .onSuccess { shown = Shown(song.id, line) }
+            .onFailure { hide() }
     }
 
     private fun build(title: String, text: String): Notification =
@@ -246,7 +299,7 @@ class IslandLyrics(
 
     private suspend fun loadArt(song: MediaMetadata): Icon? {
         val url = song.thumbnailUrl ?: return null
-        val request = ImageRequest.Builder(context).data(url.resize(ArtPx, ArtPx)).allowHardware(false).build()
+        val request = ImageRequest.Builder(context).data(url.resize(ArtPx, ArtPx)).size(ArtPx, ArtPx).allowHardware(false).build()
         return runCatching { context.imageLoader.execute(request).image?.toBitmap() }.getOrNull()?.let(Icon::createWithBitmap)
     }
 
@@ -263,6 +316,7 @@ class IslandLyrics(
         val param = JSONObject()
             .put("protocol", 1)
             .put("enableFloat", false)
+            .put("filterWhenNoPermission", true)
             .put("updatable", true)
             // with only updatable the island was drawn once and froze; HyperNotification pairs it with isShowNotification for one that keeps updating
             .put("isShowNotification", true)
@@ -290,13 +344,12 @@ class IslandLyrics(
     private fun hide() {
         if (shown == null) return
         shown = null
-        manager.cancel(NotificationId)
+        runCatching { manager.cancel(NotificationId) }
     }
 
     // low importance keeps it from buzzing on every line, and hyperos still lifts a low channel's live update onto the island
     private fun makeChannel() {
         if (channelMade) return
-        channelMade = true
         // hyperos ignores focus payloads on a low channel and a channel's importance can't be raised later, hence its own silent high one
         val channel = if (hyperIsland) {
             NotificationChannel(HyperChannelId, context.getString(R.string.island_lyrics_channel), NotificationManager.IMPORTANCE_HIGH)
@@ -306,6 +359,7 @@ class IslandLyrics(
                 .apply { setShowBadge(false) }
         }
         manager.createNotificationChannel(channel)
+        channelMade = true
     }
 
     private companion object {
@@ -319,9 +373,25 @@ class IslandLyrics(
         const val HyperPieceTickMs = 200L
         const val NotificationId = 890
         const val PlayingTickMs = 90L
-        const val PausedTickMs = 500L
+        const val PausedTickMs = 3_000L
         const val PicArt = "miui.focus.pic_art"
         const val ArtPx = 256
+    }
+}
+
+// Avoid running Unicode line breaking on the same lyric every 200 ms.
+internal class IslandPageCache {
+    private var text: String? = null
+    private var width = 0
+    private var pages = emptyList<String>()
+
+    fun forLine(line: String, max: Int): List<String> {
+        if (line != text || max != width) {
+            pages = islandPieces(line, max)
+            text = line
+            width = max
+        }
+        return pages
     }
 }
 

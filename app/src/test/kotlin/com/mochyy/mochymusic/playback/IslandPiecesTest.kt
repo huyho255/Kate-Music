@@ -6,6 +6,16 @@ import org.junit.Test
 
 class IslandPiecesTest {
     @Test
+    fun repeatedTicksReusePagesUntilWidthOrTextChanges() {
+        val cache = IslandPageCache()
+        val line = "Mình cùng đi qua những ngày mưa"
+        val initial = cache.forLine(line, 16)
+        assertTrue(initial === cache.forLine(line, 16))
+        assertEquals(islandPieces(line, 20), cache.forLine(line, 20))
+        assertEquals(listOf("Bài mới"), cache.forLine("Bài mới", 20))
+    }
+
+    @Test
     fun shortLineStaysWhole() = assertEquals(listOf("Time is tickin'"), islandPieces("Time is tickin'", 15))
 
     @Test

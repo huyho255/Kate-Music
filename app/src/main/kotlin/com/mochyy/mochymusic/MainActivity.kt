@@ -492,12 +492,14 @@ class MainActivity : ComponentActivity() {
                 com.mochyy.mochymusic.ui.launch.preloadAnimations(applicationContext)
             }
         }
-        // kept in step with the icon in use, in case it was switched some way other than customisation
-        com.mochyy.mochymusic.utils.AppIcons.syncSplash(this)
-        // the first start after an import says so once the intro is out of the way
-        com.mochyy.mochymusic.importer.transfer.TransferRestore.takeRestoredNote(this)?.let { note ->
-            lifecycleScope.launch {
-                LaunchGate.awaitIntro()
+        // Splash theme changes affect the next launch. Keep binder and file work off the first frame.
+        lifecycleScope.launch {
+            LaunchGate.awaitIntro()
+            com.mochyy.mochymusic.utils.AppIcons.syncSplash(this@MainActivity)
+            val note = withContext(Dispatchers.IO) {
+                com.mochyy.mochymusic.importer.transfer.TransferRestore.takeRestoredNote(applicationContext)
+            }
+            if (note != null) {
                 com.mochyy.mochymusic.ui.component.TopToaster.show(note, iconRes = R.drawable.backup, durationMs = 5000L)
             }
         }
@@ -588,7 +590,11 @@ class MainActivity : ComponentActivity() {
                 if (enableHighRefreshRate) {
                     layoutParams.preferredDisplayModeId = highRefreshModeId()
                 } else {
-                    val modes = window.windowManager.defaultDisplay.supportedModes
+                    val display = window.windowManager.defaultDisplay
+                    val current = display.mode
+                    val modes = display.supportedModes.filter {
+                        it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+                    }
                     val mode60 = modes.firstOrNull { kotlin.math.abs(it.refreshRate - 60f) < 1f }
                         ?: modes.minByOrNull { kotlin.math.abs(it.refreshRate - 60f) }
 
@@ -1490,7 +1496,8 @@ class MainActivity : ComponentActivity() {
                                     com.mochyy.mochymusic.ui.component.BridgedBack {
                                     val backBridge = com.mochyy.mochymusic.ui.component.LocalNavBackBridge.current
                                     val swipedBack = { backBridge?.swiping == true }
-                                    val fastPages = remember(rootView, enableHighRefreshRate, config) {
+                                    // Adaptive displays can still be at 60 Hz during initial composition.
+                                    val fastPages = {
                                         enableHighRefreshRate && (rootView.display?.refreshRate ?: 60f) >= 89f
                                     }
                                     NavHost(
@@ -1508,7 +1515,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages, forward = currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
+                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages(), forward = currentRouteIndex == -1 || currentRouteIndex >= previousRouteIndex)
                                             }
                                         },
 
@@ -1518,7 +1525,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages, forward = targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
+                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages(), forward = targetRouteIndex == -1 || targetRouteIndex >= currentRouteIndex)
                                             }
                                         },
 
@@ -1528,7 +1535,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(targetState, stack)
                                                 val previousRouteIndex = tabOwnership.indexOf(initialState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages, forward = previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex, swiped = swipedBack())
+                                                com.mochyy.mochymusic.ui.utils.pageEnter(highRefresh = fastPages(), forward = previousRouteIndex != -1 && previousRouteIndex < currentRouteIndex, swiped = swipedBack())
                                             }
                                         },
 
@@ -1538,7 +1545,7 @@ class MainActivity : ComponentActivity() {
                                                 val currentRouteIndex = tabOwnership.indexOf(initialState, stack)
                                                 val targetRouteIndex = tabOwnership.indexOf(targetState, stack)
 
-                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages, forward = currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex, swiped = swipedBack())
+                                                com.mochyy.mochymusic.ui.utils.pageExit(highRefresh = fastPages(), forward = currentRouteIndex != -1 && currentRouteIndex < targetRouteIndex, swiped = swipedBack())
                                             }
                                         },
                                         modifier = navModifier

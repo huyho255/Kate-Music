@@ -24,6 +24,11 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.collect.ImmutableList
 import com.mochyy.mochymusic.MainActivity
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.backend.ServiceLinkResolver
+import com.mochyy.mochymusic.extensions.metadata
+import com.mochyy.mochymusic.models.MediaMetadata
+import com.mochyy.mochymusic.utils.supportsHyperIsland
+import org.json.JSONObject
 import timber.log.Timber
 
 /** the player's notification: it comes up when something plays, never just because the service woke up */
@@ -117,6 +122,24 @@ internal class PlayerCard(
         manager.cancel(MusicService.NOTIFICATION_ID)
     }
 
+    private var lastSharedSong: MediaMetadata? = null
+    private var lastShareParams: String? = null
+
+    // Reuse the payload on play/pause and artwork refreshes. Never export a local URI.
+    private fun shareParams(song: MediaMetadata): String? {
+        if (song === lastSharedSong) return lastShareParams
+        val url = ServiceLinkResolver.youtubeFallback(song)?.takeIf { videoId.matches(song.id) } ?: return null
+        val share = JSONObject()
+            .put("title", song.title)
+            .put("content", song.artists.joinToString { it.name })
+            .put("shareContent", url)
+        val island = JSONObject().put("shareData", share)
+        val params = JSONObject().put("param_island", island)
+        lastSharedSong = song
+        lastShareParams = JSONObject().put("param_v2", params).toString()
+        return lastShareParams
+    }
+
     fun provider(): MediaNotification.Provider {
         val cards = object : DefaultMediaNotificationProvider(
             service, { MusicService.NOTIFICATION_ID }, MusicService.CHANNEL_ID, R.string.music_player,
@@ -130,6 +153,12 @@ internal class PlayerCard(
                 // a paused card outlives the app when the phone kills it and used to sit there for days, so it brings its own end
                 val player = mediaSession.player
                 val isOver = player.playbackState == Player.STATE_ENDED || player.playbackState == Player.STATE_IDLE
+                // Put sharing on the media notification itself, including Media3's artwork refresh.
+                if (!isOver && supportsHyperIsland(service)) {
+                    player.currentMediaItem?.metadata?.let { song ->
+                        shareParams(song)?.let { builder.extras.putString("miui.focus.param.media", it) }
+                    }
+                }
                 if (!player.playWhenReady || isOver) builder.setTimeoutAfter(PausedCardLifeMs)
                 return super.addNotificationActions(mediaSession, mediaButtons, builder, actionFactory)
             }
@@ -166,6 +195,7 @@ internal class PlayerCard(
             .build()
 
     companion object {
+        private val videoId = Regex("[A-Za-z0-9_-]{11}")
         private const val Tag = "PlayerCard"
         private const val LeftoverCheckMs = 1_000L
         private const val SongWaitMs = 10_000L
